@@ -218,3 +218,7 @@
 .animate-notice {
   animation: notice-slide-down 0.25s ease-out forwards;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast-enter { animation: notice-slide-down 0.2s ease-out; }
+}

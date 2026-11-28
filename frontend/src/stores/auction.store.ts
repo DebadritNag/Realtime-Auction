@@ -9,32 +9,33 @@ import { normalizeError,ApiError } from '@/services/api';
 import { recommendationFetcher,type RecommendationStatus } from '@/services/recommendation.service';
 import { backoffDelay } from '@/services/websocket.service';
 import { croreToUnits } from '@/lib/money';
+import { toast } from './toast.store';
 import { FRESH_ANNOUNCEMENT_MS,fromCompletion,fromTurn,loadSeen,saveSeen,trimSeen,type RetentionAnnouncement } from '@/lib/retention-announcements';
 /** Live activity line. Filled only from backend-confirmed events. */
 export interface ActivityEntry {id:string;kind:'BID'|'SOLD'|'UNSOLD'|'RECALLED'|'SQUAD'|'RETENTION';at:number;teamName?:string;playerName?:string;amountCr?:number;detail?:string}
 export interface SoldOverlayState {active:boolean;player:Player|null;winningTeam:Team|null;price:number}
 export interface UnsoldOverlayState {active:boolean;player:Player|null;recallCount:number;reason?:'UNANIMOUS_SKIP'}
 export interface PoolNotice {batchId:string;count:number;playerIds:string[];at:number}
-export interface AntiSnipingNotice {active:boolean;secondsAdded:number;message:string}
 interface Store{
  roomCode:string|null;snapshot:RoomStateDTO|null;sequence:number;auctionStatus:string;activePlayer:Player|null;
  currentBid:number;highestBidder:Team|null;endsAt:number|null;remainingTimeMs:number|null;serverTimeOffset:number;
  minimumNextBid:number;maximumPermittedBid:number;currentPot:string;teams:Team[];players:Player[];recentBids:Bid[];aiSuggestion:AISuggestion|null;
  /** Only an authoritative room lookup (REST /state 404 ROOM_NOT_FOUND or WS ROOM_NOT_FOUND) may set roomMissing. */
  roomMissing:boolean;syncNotice:string|null;recommendationStatus:RecommendationStatus;
- skipVoteNotice:string|null;soldOverlay:SoldOverlayState;unsoldOverlay:UnsoldOverlayState;antiSnipingNotice:AntiSnipingNotice|null;bidErrorNotice:string|null;
+ skipVoteNotice:string|null;soldOverlay:SoldOverlayState;unsoldOverlay:UnsoldOverlayState;bidErrorNotice:string|null;
  retentionAnnouncement:RetentionAnnouncement|null;retentionQueue:RetentionAnnouncement[];retentionSeen:string[];activityFeed:ActivityEntry[];
  dismissRetentionAnnouncement:()=>void;
  /** Set only by a server PLAYER_POOL_UPDATED event, once per batch. Never by ROOM_STATE or a local import response. */
  poolNotice:PoolNotice|null;dismissPoolNotice:()=>void;
  initAuction:(code:string)=>void;leaveAuction:()=>void;handleServerEvent:(e:ServerEvent)=>void;
  placeBid:(amount:number)=>void;hostCommand:(type:HostCommand)=>Promise<void>;hostPause:()=>void;hostResume:()=>void;hostSkip:()=>void;hostEnd:()=>void;
- reconnect:()=>void;clearBidError:()=>void;clearAntiSnipingNotice:()=>void;dismissSoldOverlay:()=>void;dismissUnsoldOverlay:()=>void;
+ reconnect:()=>void;clearBidError:()=>void;dismissSoldOverlay:()=>void;dismissUnsoldOverlay:()=>void;
 }
 let unsubscribe:(()=>void)|undefined;let generation=0;
 let syncTimer:ReturnType<typeof setTimeout>|undefined;
 const SYNC_RETRY_LIMIT=5;
 let noticeTimer:ReturnType<typeof setTimeout>|undefined;
+const bidFail=(message:string)=>{toast.error(message);useAuctionStore.setState({bidErrorNotice:message});};
 let seenLoadedKey:string|null=null;
 const seenPoolBatches=new Set<string>();
 const FEED_LIMIT=60;
@@ -45,7 +46,7 @@ const initial={
  roomMissing:false,syncNotice:null as string|null,recommendationStatus:'idle' as RecommendationStatus,
  skipVoteNotice:null,roomCode:null,snapshot:null,sequence:0,auctionStatus:'LOBBY',activePlayer:null,currentBid:0,highestBidder:null,endsAt:null,
  remainingTimeMs:null,serverTimeOffset:0,minimumNextBid:0,maximumPermittedBid:0,currentPot:'',teams:[],players:[],recentBids:[],aiSuggestion:null,
- soldOverlay:{active:false,player:null,winningTeam:null,price:0},unsoldOverlay:{active:false,player:null,recallCount:0},antiSnipingNotice:null,bidErrorNotice:null,
+ soldOverlay:{active:false,player:null,winningTeam:null,price:0},unsoldOverlay:{active:false,player:null,recallCount:0},bidErrorNotice:null,
 };
 const retentionText=(d?:string)=>d==='SKIPPED'?'skipped retention':d?.startsWith('RETAINED:')?'retained '+d.slice(9)+' player(s)':d;
 const feedWith=(feed:ActivityEntry[],entry:ActivityEntry)=>feed.some(e=>e.id===entry.id)?feed:[entry,...feed].slice(0,FEED_LIMIT);
@@ -132,7 +133,7 @@ export const useAuctionStore=create<Store>((set,get)=>({
    if(s.status==='RUNNING'&&s.activePlayerId){
     recommendationFetcher.request(s.roomCode,s.roomCode+'|'+(s.activationId??s.activePlayerId)+'|'+(s.currentBidCr??0),{
      result:r=>{if(get().roomCode===s.roomCode&&get().snapshot?.activePlayerId===r.playerId)set({aiSuggestion:mapRecommendation(r)});},
-     status:recommendationStatus=>{if(get().roomCode===s.roomCode)set({recommendationStatus});},
+     status:recommendationStatus=>{if(get().roomCode===s.roomCode){set({recommendationStatus});if(recommendationStatus==='unavailable')toast.warning('Recommendations temporarily unavailable. The auction is not affected.');}},
     });
    }else{recommendationFetcher.reset();set({recommendationStatus:'idle',aiSuggestion:null});}
   }else if(event.type==='PRESENCE_UPDATED'&&state.snapshot){
@@ -150,10 +151,10 @@ export const useAuctionStore=create<Store>((set,get)=>({
     set({poolNotice:{batchId:p.batchId,count:p.addedCount,playerIds:p.addedPlayerIds,at:event.serverTime}});
    }
   }else if(event.type==='SKIP_VOTE_UPDATED'){
-   if(event.payload.reason==='BID_ACCEPTED')set({skipVoteNotice:'Skip votes reset after a valid bid.'});
+   if(event.payload.reason==='BID_ACCEPTED'){set({skipVoteNotice:'Skip votes reset after a valid bid.'});toast.info('Skip votes reset after a valid bid.');}
   }else if(event.type==='PLAYER_STARTED'){
    set({skipVoteNotice:null});
-   set({soldOverlay:initial.soldOverlay,unsoldOverlay:initial.unsoldOverlay,bidErrorNotice:null,antiSnipingNotice:null});
+   set({soldOverlay:initial.soldOverlay,unsoldOverlay:initial.unsoldOverlay,bidErrorNotice:null});
   }else if(event.type==='PLAYER_SOLD'){
    const soldPlayer=state.players.find(p=>p.id===event.payload.playerId)??null,soldTeam=state.teams.find(t=>t.id===event.payload.teamId)??null;
    let feed=feedWith(state.activityFeed,{id:event.sequence+'-sold',kind:'SOLD',at:event.serverTime,teamName:soldTeam?.name,playerName:soldPlayer?.name,amountCr:event.payload.priceCr});
@@ -171,26 +172,22 @@ export const useAuctionStore=create<Store>((set,get)=>({
    offerAnnouncement(fromCompletion(event.payload));
   }else if(event.type==='RETENTION_RESET'){
    set({retentionAnnouncement:null,retentionQueue:[]});
-  }else if(event.type==='TIMER_EXTENDED'){
-   const added=Math.max(0,Math.round((event.payload.endsAt-(state.endsAt??event.payload.endsAt))/1000));
-   set({antiSnipingNotice:{active:true,secondsAdded:added,message:'Deadline extended by the server'}});
-   clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>set({antiSnipingNotice:null}),3500);
-  }else if(event.type==='BID_REJECTED'||event.type==='ERROR')set({bidErrorNotice:event.payload.message,...(event.type==='ERROR'&&event.payload.reason==='ROOM_NOT_FOUND'?{roomMissing:true}:{})});
+  }else if(event.type==='BID_REJECTED'||event.type==='ERROR'){toast.error(event.payload.message);set({bidErrorNotice:event.payload.message,...(event.type==='ERROR'&&event.payload.reason==='ROOM_NOT_FOUND'?{roomMissing:true}:{})});}
  },
  placeBid:amount=>{
   const s=get().snapshot;if(!s?.activePlayerId)return;
-  try{croreToUnits(amount);}catch(e){set({bidErrorNotice:normalizeError(e).message});return;}
-  void webSocketService.send({type:'PLACE_BID',payload:{roomCode:s.roomCode,amountCr:amount,playerId:s.activePlayerId}}).catch(e=>set({bidErrorNotice:normalizeError(e).message}));
+  try{croreToUnits(amount);}catch(e){bidFail(normalizeError(e).message);return;}
+  void webSocketService.send({type:'PLACE_BID',payload:{roomCode:s.roomCode,amountCr:amount,playerId:s.activePlayerId}}).catch(e=>bidFail(normalizeError(e).message));
  },
  hostCommand:async type=>{
   const code=get().roomCode;if(!code)return;
-  try{await webSocketService.send({type,payload:{roomCode:code}});}catch(e){set({bidErrorNotice:normalizeError(e).message});throw e;}
+  try{await webSocketService.send({type,payload:{roomCode:code}});}catch(e){bidFail(normalizeError(e).message);throw e;}
  },
  hostPause:()=>{void get().hostCommand('PAUSE_AUCTION').catch(()=>{});},
  hostResume:()=>{void get().hostCommand('RESUME_AUCTION').catch(()=>{});},
  hostSkip:()=>{void get().hostCommand(get().activePlayer?'MARK_UNSOLD':'NEXT_PLAYER').catch(()=>{});},
  hostEnd:()=>{void get().hostCommand('END_AUCTION').catch(()=>{});},
  reconnect:()=>{webSocketService.reconnect();},
- clearBidError:()=>set({bidErrorNotice:null}),clearAntiSnipingNotice:()=>set({antiSnipingNotice:null}),
+ clearBidError:()=>set({bidErrorNotice:null}),
  dismissSoldOverlay:()=>set({soldOverlay:initial.soldOverlay}),dismissUnsoldOverlay:()=>set({unsoldOverlay:initial.unsoldOverlay}),
 }));

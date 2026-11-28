@@ -7,9 +7,9 @@ import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
 import { webSocketService } from "@/services/websocket.service";
 import { normalizeError } from "@/services/api";
-import type { AntiSnipingNotice } from "@/stores/auction.store";
+import { toast } from "@/stores/toast.store";
 import type { RoomStateDTO } from "@/types/backend";
-import { Zap, Clock, AlertCircle, Edit3, ArrowUpCircle, X, SkipForward, Check } from "lucide-react";
+import { Zap, Edit3, ArrowUpCircle, SkipForward, Check } from "lucide-react";
 
 export interface AuctionControlsProps {
   disabled?: boolean;
@@ -21,25 +21,21 @@ export interface AuctionControlsProps {
   isUserLeading: boolean;
   isPaused: boolean;
   onPlaceBid: (amount: number) => void;
-  antiSnipingNotice: AntiSnipingNotice | null;
-  bidErrorNotice: string | null;
   onClearError: () => void;
   // Skip vote — all participating managers (including host) can vote
   snapshot: RoomStateDTO | null;
   synced: boolean;
-  skipVoteNotice: string | null;
 }
 
 export const AuctionControls: React.FC<AuctionControlsProps> = ({
   disabled = false, maximumPermittedBid, allowCustomBids, minimumNextBid, currentBid,
-  userBudgetRemaining, isUserLeading, isPaused, onPlaceBid, antiSnipingNotice,
-  bidErrorNotice, onClearError, snapshot, synced, skipVoteNotice,
+  userBudgetRemaining, isUserLeading, isPaused, onPlaceBid,
+  onClearError, snapshot, synced,
 }) => {
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
   const [customBidValue, setCustomBidValue] = useState("");
   const [customError, setCustomError] = useState<string | null>(null);
   const [skipPending, setSkipPending] = useState(false);
-  const [skipError, setSkipError] = useState<string | null>(null);
 
   const canAffordMinimum = minimumNextBid > 0 && maximumPermittedBid >= minimumNextBid;
   const inactive = disabled || isPaused || isUserLeading;
@@ -84,7 +80,6 @@ export const AuctionControls: React.FC<AuctionControlsProps> = ({
   const handleSkipVote = async () => {
     if (!skipAvailable || skipPending || !activePlayerId || !activationId || !snapshot) return;
     setSkipPending(true);
-    setSkipError(null);
     try {
       await webSocketService.send({
         type: hasVoted ? 'REMOVE_SKIP_VOTE' : 'VOTE_SKIP_PLAYER',
@@ -95,7 +90,7 @@ export const AuctionControls: React.FC<AuctionControlsProps> = ({
         },
       });
     } catch (cause) {
-      setSkipError(normalizeError(cause).message);
+      toast.error(normalizeError(cause).message);
     } finally {
       setSkipPending(false);
     }
@@ -119,21 +114,6 @@ export const AuctionControls: React.FC<AuctionControlsProps> = ({
 
   return (
     <div className="auction-bid-actions">
-      {antiSnipingNotice?.active && (
-        <div role="status" className="auction-extension">
-          <Clock size={15} /><span>{antiSnipingNotice.message}</span>
-        </div>
-      )}
-      {bidErrorNotice && (
-        <div role="alert" className="auction-bid-error">
-          <AlertCircle size={16} />
-          <span>{bidErrorNotice}</span>
-          <button type="button" aria-label="Dismiss bid error" onClick={onClearError}>
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
       {/* ── Primary action row: Bid | Custom Bid | Skip ─────────────────── */}
       <div className="auction-primary-actions">
         <Button
@@ -181,13 +161,6 @@ export const AuctionControls: React.FC<AuctionControlsProps> = ({
           </button>
         )}
       </div>
-
-      {/* Skip vote notice (e.g. "Skip votes reset after a valid bid.") */}
-      {(skipVoteNotice || skipError) && (
-        <p role="status" className="auction-bid-rules" style={{ color: skipError ? '#ffc2ca' : undefined }}>
-          {skipError ?? skipVoteNotice}
-        </p>
-      )}
 
       {/* ── Quick raise ─────────────────────────────────────────────────── */}
       <div className="auction-quick-heading">

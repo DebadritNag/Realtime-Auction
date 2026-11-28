@@ -19,6 +19,7 @@ import { AuctionHistoryModal } from "@/components/auction/AuctionHistoryModal";
 import { SoldOverlay } from "@/components/auction/SoldOverlay";
 import { UnsoldOverlay } from "@/components/auction/UnsoldOverlay";
 import { PoolUpdateNotice } from "@/components/auction/PoolUpdateNotice";
+import { Toaster } from "@/components/ui/Toaster";
 import { AuctionHeader, type AuctionTabId } from "@/components/auction/AuctionHeader";
 import { TeamPurseStrip } from "@/components/auction/TeamPurseStrip";
 import { PlayerStage, type StageStatus } from "@/components/auction/PlayerStage";
@@ -65,7 +66,6 @@ export default function LiveAuctionPage({
   const syncNotice = useAuctionStore((state) => state.syncNotice);
   const soldOverlay = useAuctionStore((state) => state.soldOverlay);
   const unsoldOverlay = useAuctionStore((state) => state.unsoldOverlay);
-  const bidErrorNotice = useAuctionStore((state) => state.bidErrorNotice);
   const activityFeed = useAuctionStore((state) => state.activityFeed);
 
   const hostPause = useAuctionStore((state) => state.hostPause);
@@ -172,14 +172,15 @@ export default function LiveAuctionPage({
   );
 
   return (
+    <>
     <div className="auction-workspace">
       {/* Connection / loading banner — shown until first ROOM_STATE arrives */}
       {!snapshot && (
         <div className="flex items-center justify-center gap-3 py-3 px-4 text-sm border-b border-[#263342] bg-[#0d1620]">
           {roomMissing ? (
             <span className="text-rose-400">Room not found. It may have been closed or never existed.</span>
-          ) : bidErrorNotice || syncNotice ? (
-            <span className="text-rose-400">{bidErrorNotice || syncNotice}</span>
+          ) : syncNotice ? (
+            <span className="text-rose-400">{syncNotice}</span>
           ) : connectionStatus === "CONNECTING" || connectionStatus === "RECONNECTING" ? (
             <>
               <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
@@ -434,5 +435,8 @@ export default function LiveAuctionPage({
         onSelectTeam={setTeamViewTeam}
       />
     </div>
+    {/* Toasts sit outside the room layout so they never shift the bid controls. */}
+    <Toaster />
+    </>
   );
 }

@@ -27,9 +27,6 @@ export function BiddingPanel({ connectionStatus, userTeam, isUserLeading }: Bidd
   const serverTimeOffset = useAuctionStore((s) => s.serverTimeOffset);
   const minimumNextBid = useAuctionStore((s) => s.minimumNextBid);
   const auctionStatus = useAuctionStore((s) => s.auctionStatus);
-  const antiSnipingNotice = useAuctionStore((s) => s.antiSnipingNotice);
-  const bidErrorNotice = useAuctionStore((s) => s.bidErrorNotice);
-  const skipVoteNotice = useAuctionStore((s) => s.skipVoteNotice);
   const placeBid = useAuctionStore((s) => s.placeBid);
   const clearBidError = useAuctionStore((s) => s.clearBidError);
   const userBudget = userTeam ? userTeam.budgetRemaining : 0;
@@ -56,12 +53,9 @@ export function BiddingPanel({ connectionStatus, userTeam, isUserLeading }: Bidd
         disabled={connectionStatus !== "SYNCED" || !activePlayer || !snapshot?.biddingOpen}
         maximumPermittedBid={snapshot?.maximumPermittedBidCr ?? 0}
         allowCustomBids={snapshot?.settings.allowCustomBids ?? false}
-        antiSnipingNotice={antiSnipingNotice}
-        bidErrorNotice={bidErrorNotice}
         onClearError={clearBidError}
         snapshot={snapshot}
         synced={connectionStatus === "SYNCED"}
-        skipVoteNotice={skipVoteNotice}
       />
     </section>
   );
