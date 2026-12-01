@@ -172,18 +172,20 @@ describe('FC26 importer', () => {
 
 describe('FC26 real CSV files', () => {
   const present = existsSync(resolve(defaultFc26Dir(), 'FC26_GK.csv')) && existsSync(resolve(defaultFc26Dir(), 'FC26_Underdogs.csv'));
-  it.skipIf(!present)('imports 224 unique players from 224 rows, then none on re-import', async () => {
+  it.skipIf(!present)('imports 233 unique players from 233 rows, then none on re-import', async () => {
     const c = new MemoryFc26Catalog(resolveFc26Config({}));
     const report = await c.importAll();
-    expect(report).toMatchObject({ filesRead: 6, rowsRead: 224, imported: 224, skippedDuplicates: 0, underdogImported: 36, missingFiles: [] });
+    expect(report).toMatchObject({ filesRead: 6, rowsRead: 233, imported: 233, skippedDuplicates: 0, underdogImported: 37, missingFiles: [] });
     expect(report.invalidRows).toEqual([]);
     const players = await c.list();
-    expect(players.filter(p => p.draftPool === 'UNDERDOG' && p.playerTag === 'UNDERDOG' && p.basePriceUnits === 2)).toHaveLength(36);
+    expect(players.filter(p => p.draftPool === 'UNDERDOG' && p.playerTag === 'UNDERDOG' && p.basePriceUnits === 2)).toHaveLength(37);
     const openda = players.find(p => p.id === '243580');
     expect(openda).toMatchObject({ name: 'L. Openda', draftPool: 'UNDERDOG', playerTag: 'UNDERDOG', basePriceUnits: 2, potId: 'ATT' });
     const ovr = (id: string) => players.find(p => p.id === id)?.ovr;
     expect({ joan: ovr('259532'), messi: ovr('158023'), ronaldo: ovr('20801'), mbappe: ovr('231747'), osimhen: ovr('232293'), grimaldo: ovr('210035'), tielemans: ovr('216393'), bernardo: ovr('218667'), suarez: ovr('176580') })
-      .toEqual({ joan: 84, messi: 92, ronaldo: 91, mbappe: 88, osimhen: 85, grimaldo: 84, tielemans: 85, bernardo: 84, suarez: 85 });
+      .toEqual({ joan: 84, messi: 92, ronaldo: 91, mbappe: 88, osimhen: 85, grimaldo: 84, tielemans: 85, bernardo: 86, suarez: 87 });
+    expect(players.find(p => p.id === '235794')).toMatchObject({ ovr: 83, draftPool: 'UNDERDOG', playerTag: 'UNDERDOG', basePriceUnits: 2, potId: 'MID' });
+    expect(['224293','183277','180930','189596','183898','237238','189332','189511','192387','186153','215914'].map(ovr)).toEqual([85, 87, 86, 86, 86, 85, 85, 85, 85, 87, 85]);
     expect(players.find(p => p.id === '190871')).toMatchObject({ name: 'Neymar Jr', draftPool: 'REGULAR', basePriceUnits: 6, potId: 'ATT' });
     expect(players.filter(p => p.draftPool === 'REGULAR').every(p => p.basePriceUnits === (p.ovr >= 90 ? 10 : 6))).toBe(true);
     expect(players.every(p => ['GK', 'CB', 'FB', 'MID', 'ATT'].includes(p.potId))).toBe(true);
