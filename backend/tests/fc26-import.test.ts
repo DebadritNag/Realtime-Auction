@@ -172,15 +172,18 @@ describe('FC26 importer', () => {
 
 describe('FC26 real CSV files', () => {
   const present = existsSync(resolve(defaultFc26Dir(), 'FC26_GK.csv')) && existsSync(resolve(defaultFc26Dir(), 'FC26_Underdogs.csv'));
-  it.skipIf(!present)('imports 217 unique players from 217 rows, then none on re-import', async () => {
+  it.skipIf(!present)('imports 219 unique players from 219 rows, then none on re-import', async () => {
     const c = new MemoryFc26Catalog(resolveFc26Config({}));
     const report = await c.importAll();
-    expect(report).toMatchObject({ filesRead: 6, rowsRead: 217, imported: 217, skippedDuplicates: 0, underdogImported: 36, missingFiles: [] });
+    expect(report).toMatchObject({ filesRead: 6, rowsRead: 219, imported: 219, skippedDuplicates: 0, underdogImported: 36, missingFiles: [] });
     expect(report.invalidRows).toEqual([]);
     const players = await c.list();
     expect(players.filter(p => p.draftPool === 'UNDERDOG' && p.playerTag === 'UNDERDOG' && p.basePriceUnits === 2)).toHaveLength(36);
     const openda = players.find(p => p.id === '243580');
     expect(openda).toMatchObject({ name: 'L. Openda', draftPool: 'UNDERDOG', playerTag: 'UNDERDOG', basePriceUnits: 2, potId: 'ATT' });
+    const ovr = (id: string) => players.find(p => p.id === id)?.ovr;
+    expect({ joan: ovr('259532'), messi: ovr('158023'), ronaldo: ovr('20801'), mbappe: ovr('231747'), osimhen: ovr('232293'), grimaldo: ovr('210035'), tielemans: ovr('216393'), bernardo: ovr('218667'), suarez: ovr('176580') })
+      .toEqual({ joan: 84, messi: 92, ronaldo: 91, mbappe: 88, osimhen: 85, grimaldo: 84, tielemans: 85, bernardo: 84, suarez: 85 });
     expect(players.find(p => p.id === '190871')).toMatchObject({ name: 'Neymar Jr', draftPool: 'REGULAR', basePriceUnits: 6, potId: 'ATT' });
     expect(players.filter(p => p.draftPool === 'REGULAR').every(p => p.basePriceUnits === (p.ovr >= 90 ? 10 : 6))).toBe(true);
     expect(players.every(p => ['GK', 'CB', 'FB', 'MID', 'ATT'].includes(p.potId))).toBe(true);

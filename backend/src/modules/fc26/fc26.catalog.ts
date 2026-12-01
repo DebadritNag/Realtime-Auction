@@ -130,11 +130,20 @@ export class PostgresFc26Catalog extends IndexedFc26Catalog {
             draft_pool: p.draftPool ?? 'REGULAR', player_tag: p.playerTag ?? null, source_category: p.sourceCategory ?? null,
             source_categories: p.sourceCategories ?? [], auction_pot: p.potId, active: true, metadata: tx.json(JSON.parse(JSON.stringify(metadata))),
           }));
-          // Re-import refreshes the display name (CSV short_name) and the searchable long name of existing rows;
-          // everything else stays as stored. xmax = 0 marks rows that were newly inserted.
+          // The CSVs are the source of truth: re-import refreshes every player field of existing rows (OVR, positions,
+          // Underdog tag, pot, price, photo, stats...) so CSV corrections reach the database. The row id is kept,
+          // so references from auctions and tournaments stay valid. xmax = 0 marks rows that were newly inserted.
           const upserted = await tx<{ fc26_player_id: string; inserted: boolean }[]>`insert into public.football_players ${tx(rows)}
             on conflict (fc26_player_id) where fc26_player_id is not null
-            do update set name = excluded.name, full_name = excluded.full_name
+            do update set name = excluded.name, full_name = excluded.full_name, overall = excluded.overall,
+              potential = excluded.potential, position = excluded.position, secondary_positions = excluded.secondary_positions,
+              club = excluded.club, nationality = excluded.nationality, league = excluded.league, age = excluded.age,
+              preferred_foot = excluded.preferred_foot, image_url = excluded.image_url, base_price_units = excluded.base_price_units,
+              pace = excluded.pace, shooting = excluded.shooting, passing = excluded.passing, dribbling = excluded.dribbling,
+              defending = excluded.defending, physical = excluded.physical, draft_pool = excluded.draft_pool,
+              player_tag = excluded.player_tag, source_category = excluded.source_category,
+              source_categories = excluded.source_categories, auction_pot = excluded.auction_pot, active = true,
+              metadata = excluded.metadata
             returning fc26_player_id, (xmax = 0) as inserted`;
           for (const row of upserted) if (row.inserted) added.add(row.fc26_player_id);
         }
