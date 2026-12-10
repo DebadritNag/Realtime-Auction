@@ -102,17 +102,19 @@ export class PostgresManagerTournamentRepository implements ManagerTournamentRep
  requireThat(source?.status==='COMPLETED'&&source.host_user_id===input.hostUserId,'INVALID_AUCTION_SNAPSHOT','Completed auction and host must match the database.',409); const t=structuredClone(input);
  // Load the pool with both the pool row ID and the football_player's external_id so we can
  // match against the original auction player IDs (which may be external IDs, not UUIDs).
- const pool=await tx<{id:string;player_id:string;external_id:string|null}[]>`
-   select ap.id, ap.player_id, fp.external_id
+ const pool=await tx<{id:string;player_id:string;external_id:string|null;fc26_player_id:string|null}[]>`
+   select ap.id, ap.player_id, fp.external_id, fp.fc26_player_id
    from public.auction_pool ap
    left join public.football_players fp on fp.id=ap.player_id
    where ap.room_id=${t.sourceAuctionId}
  `;
- // Build two lookup maps: by football_players.id and by football_players.external_id
+ // Lookup maps by football_players.id, fc26_player_id and external_id. FC26 rooms use the FC26 player id as the
+ // auction player id; their football_players rows carry it in fc26_player_id (external_id is null).
  const poolByFootballId=new Map(pool.map(r=>[r.player_id,r]));
+ const poolByFc26Id=new Map(pool.filter(r=>r.fc26_player_id).map(r=>[r.fc26_player_id!,r]));
  const poolByExternalId=new Map(pool.filter(r=>r.external_id).map(r=>[r.external_id!,r]));
  const findPoolRow=(originalPlayerId:string)=>
-   poolByFootballId.get(originalPlayerId)??poolByExternalId.get(originalPlayerId);
+   poolByFootballId.get(originalPlayerId)??poolByFc26Id.get(originalPlayerId)??poolByExternalId.get(originalPlayerId);
  const playerIds=new Map(t.players.map(p=>[p.id,randomUUID()]));
  for(const p of t.players){
    const old=p.id;p.id=playerIds.get(old)!;

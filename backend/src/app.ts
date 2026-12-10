@@ -2,7 +2,8 @@ import type {NegotiationDialogueProvider} from './modules/manager-mode/negotiati
 import { ManagerModeService } from './modules/manager-mode/manager.service.js';
 import { registerManagerRoutes } from './modules/manager-mode/manager.routes.js';
 import { UnavailableManagerRepository, type ManagerTournamentRepository, type ManagerIdentityRepository } from './modules/manager-mode/manager.repository.js';
-import Fastify from 'fastify';
+import Fastify, { type FastifyRequest } from 'fastify';
+import { redactSecrets } from './utils/redact.js';
 import { registerPlayerRoutes } from './modules/players/player.routes.js';
 import type { Sql } from 'postgres';
 import { registerProfileRoutes } from './modules/profile/profile.routes.js';
@@ -95,13 +96,25 @@ export async function buildApp(options: AppOptions) {
     requireThat(token && token.length <= 8192, 'UNAUTHENTICATED', 'Bearer access token required.', 401);
     request.auth = await options.authService.verifyAccessToken(token);
   });
+  // Server-side failures are logged with route, error type, code and stack so they are diagnosable in the host logs.
+  // Never logs the query string, headers, body or token; message and stack are redacted.
+  const logServerError = (error: unknown, request: FastifyRequest, status: number) => {
+    const e = error as { name?: string; code?: unknown; message?: unknown; stack?: unknown; details?: { step?: unknown; postgresCode?: unknown; constraint?: unknown } };
+    app.log.error({ requestId: request.id, eventType: 'REQUEST_FAILED', method: request.method, route: request.routeOptions.url ?? null,
+      path: request.url.split('?')[0], statusCode: status, errorType: e?.name ?? typeof error, errorCode: typeof e?.code === 'string' ? e.code : undefined,
+      ...(e?.details ? { step: e.details.step, postgresCode: e.details.postgresCode, constraint: e.details.constraint } : {}),
+      errorMessage: redactSecrets(String(e?.message ?? ''), 500), stack: typeof e?.stack === 'string' ? redactSecrets(e.stack) : undefined }, 'Request failed');
+  };
   app.setErrorHandler((error, request, reply) => {
-    if (error instanceof DomainError) return reply.code(error.statusCode).send({ error: { code: error.code, message: error.message, ...error.details }, requestId: request.id });
+    if (error instanceof DomainError) {
+      if (error.statusCode >= 500) logServerError(error, request, error.statusCode);
+      return reply.code(error.statusCode).send({ error: { code: error.code, message: error.message, ...error.details }, requestId: request.id });
+    }
     if (error instanceof ZodError) return reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Invalid request.',
       issues: error.issues.map(issue => ({ path: issue.path.join('.'), message: issue.message })) }, requestId: request.id });
     const errorStatus = (error as { statusCode?: number }).statusCode;
     const status = errorStatus && errorStatus >= 400 && errorStatus < 500 ? errorStatus : 500;
-    if (status === 500) app.log.error({ requestId: request.id, eventType: 'REQUEST_FAILED' }, 'Request failed');
+    if (status === 500) logServerError(error, request, status);
     if (status === 429) {
       const retryAfterSeconds = Math.max(1, Number((error as { retryAfterSeconds?: number }).retryAfterSeconds) || Number(reply.getHeader('retry-after')) || 1);
       app.log.warn({ eventType: 'RATE_LIMITED', route: request.routeOptions.url, method: request.method, retryAfterSeconds }, 'Rate limit exceeded');
