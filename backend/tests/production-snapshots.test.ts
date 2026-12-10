@@ -13,10 +13,11 @@ import { ManagerModeService } from '../src/modules/manager-mode/manager.service.
 import { PostgresManagerRepository } from '../src/modules/manager-mode/postgres-manager.repository.js';
 import { DomainError } from '../src/domain/errors.js';
 // Anonymized copies of real public.live_room_snapshots states: the LOBBY room shown in "Continue Auction"
-// and a COMPLETED FC26 room with retention (bids and receipts trimmed, everything else as stored).
+// and the three COMPLETED FC26 rooms (BNEQPS with retention, CEJZHY, RY2GHP; bids and receipts trimmed, everything else as stored).
 const load = (name: string): Room => JSON.parse(readFileSync(resolve(import.meta.dirname, 'fixtures/live-rooms', name), 'utf8')) as Room;
 const lobby = load('lobby-default.json');
 const completed = load('completed-fc26-retention.json');
+const completedRooms = [completed, load('completed-fc26-8-teams.json'), load('completed-fc26-2-teams.json')];
 const cleanup: Array<() => Promise<unknown>> = [];
 afterEach(async () => { for (const close of cleanup.splice(0)) await close(); });
 async function appWith(rooms: Room[], logStream?: { write(m: string): void }) {
@@ -33,8 +34,8 @@ async function appWith(rooms: Room[], logStream?: { write(m: string): void }) {
 }
 describe('real live room snapshots', () => {
   it('hydrate and serve state, summary, rejoin, results and ongoing lists without server errors', async () => {
-    for (const room of [lobby, completed]) expect(() => new ValidatingHydrator().hydrate(structuredClone(room))).not.toThrow();
-    const { rest } = await appWith([lobby, completed]);
+    for (const room of [lobby, ...completedRooms]) expect(() => new ValidatingHydrator().hydrate(structuredClone(room))).not.toThrow();
+    const { rest } = await appWith([lobby, ...completedRooms]);
     const host = lobby.hostUserId;
     const mine = await rest(host, 'GET', '/api/me/rooms');
     expect(mine.statusCode).toBe(200);
@@ -42,10 +43,12 @@ describe('real live room snapshots', () => {
     expect((await rest(host, 'GET', `/api/rooms/${lobby.code}/summary`)).json()).toMatchObject({ roomCode: lobby.code, ongoingStatus: 'NOT_STARTED', canContinue: true });
     expect((await rest(host, 'POST', `/api/rooms/${lobby.code}/rejoin`, {})).statusCode).toBe(200);
     expect((await rest(host, 'GET', `/api/rooms/${lobby.code}/state`)).statusCode).toBe(200);
-    const member = completed.teams[1]!.userId;
-    for (const url of [`/api/rooms/${completed.code}/state`, `/api/rooms/${completed.code}/summary`, `/api/rooms/${completed.code}/results`,
-      `/api/rooms/${completed.code}/history`, `/api/rooms/${completed.code}/teams/${completed.teams[1]!.id}`, '/api/profile/stats', '/api/profile/history'])
-      expect((await rest(member, 'GET', url)).statusCode, url).toBe(200);
+    for (const room of completedRooms) {
+      const member = room.teams[1]!.userId;
+      for (const url of [`/api/rooms/${room.code}/state`, `/api/rooms/${room.code}/summary`, `/api/rooms/${room.code}/results`,
+        `/api/rooms/${room.code}/history`, `/api/rooms/${room.code}/teams/${room.teams[1]!.id}`, '/api/profile/stats', '/api/profile/history'])
+        expect((await rest(member, 'GET', url)).statusCode, room.code + ' ' + url).toBe(200);
+    }
   });
   it('logs route, error type and stack for 500 responses', async () => {
     const lines: string[] = [];
@@ -95,9 +98,9 @@ function productionLikeDb(room: Room) {
   return { db, fc26Uuid, archivedPool, players: () => tournamentPlayers };
 }
 describe('Manager Mode from a completed FC26 room', () => {
-  it('maps every archived FC26 auction player to its FC26 pool row', async () => {
-    const { db, fc26Uuid, archivedPool, players } = productionLikeDb(completed);
-    const room = new ValidatingHydrator().hydrate(structuredClone(completed));
+  it.each(completedRooms.map(r => [r.code, r] as const))('maps every archived FC26 auction player to its FC26 pool row (%s)', async (_code, source) => {
+    const { db, fc26Uuid, archivedPool, players } = productionLikeDb(source);
+    const room = new ValidatingHydrator().hydrate(structuredClone(source));
     const service = new ManagerModeService(new PostgresManagerRepository(db), async id => (id === room.id ? structuredClone(room) : null), undefined,
       async (_id, user) => archiveCompletedAuction(db, structuredClone(room), user));
     // Before the fix this failed with INVALID_REFERENCE: FC26 ids were matched against football_players.id and external_id only.
