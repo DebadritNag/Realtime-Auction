@@ -53,6 +53,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Run on all routes except static assets
-    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|images/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|ads.txt|images/).*)",
   ],
 };

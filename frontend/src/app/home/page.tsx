@@ -14,6 +14,9 @@ import { RecentActivityCard } from "@/components/home/RecentActivityCard";
 import { OngoingAuctionsSection } from "@/components/home/OngoingAuctionsSection";
 import { RejoinAuctionCard } from "@/components/home/RejoinAuctionCard";
 
+import { AdSlot } from "@/components/ads/AdSlot";
+import { ADSENSE_SLOTS } from "@/lib/adsense";
+
 export default function HomePage() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
@@ -77,6 +80,7 @@ export default function HomePage() {
         {/* END: PrimaryActionsGrid */}
         <OngoingAuctionsSection />
         <RejoinAuctionCard />
+        <AdSlot slot={ADSENSE_SLOTS.dashboard} />
 
         {/* BEGIN: LowerDashboardGrid */}
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5 sm:gap-6">

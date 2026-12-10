@@ -1,4 +1,6 @@
 "use client";
+import { AdSlot } from "@/components/ads/AdSlot";
+import { ADSENSE_SLOTS } from "@/lib/adsense";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -345,6 +347,9 @@ export default function LandingPage() {
           </section>
 
           {/* ── Value Proposition & FUT Cards Banner ───────────────── */}
+          <div className="max-w-[1440px] mx-auto px-6 pb-16">
+            <AdSlot slot={ADSENSE_SLOTS.home} />
+          </div>
           <section className="pb-24 relative" data-purpose="platform-features-and-fut-cards">
             <div className="max-w-[1440px] mx-auto px-6">
               <div className="card-glass border border-teal-500/40 rounded-3xl p-8 lg:p-10 relative overflow-hidden shadow-[0_0_50px_rgba(0,191,165,0.12)]">

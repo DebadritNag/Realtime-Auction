@@ -13,6 +13,8 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Badge } from "@/components/ui/Badge";
 import { formatCr } from "@/lib/utils";
+import { AdSlot } from "@/components/ads/AdSlot";
+import { ADSENSE_SLOTS } from "@/lib/adsense";
 
 export default function ResultsPage({
   params,
@@ -149,6 +151,7 @@ export default function ResultsPage({
       {activeTab === "highlights" && (
         <AuctionHighlights analytics={analytics} />
       )}
+      <AdSlot slot={ADSENSE_SLOTS.results} className="mt-8" />
     </div>
   );
 }

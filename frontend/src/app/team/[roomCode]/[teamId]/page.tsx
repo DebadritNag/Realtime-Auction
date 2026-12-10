@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState, use } from "react";
 import Link from "next/link";
+import { AdSlot } from "@/components/ads/AdSlot";
+import { ADSENSE_SLOTS } from "@/lib/adsense";
 import { auctionService } from "@/services/auction.service";
 import { Player, Team } from "@/types";
 import { SquadFormationView } from "@/components/team/SquadFormationView";
@@ -62,6 +64,7 @@ export default function TeamSquadPage({
       </div>
 
       <SquadFormationView team={team} squad={squad} roomCode={roomCode} />
+      <AdSlot slot={ADSENSE_SLOTS.team} />
     </div>
   );
 }
