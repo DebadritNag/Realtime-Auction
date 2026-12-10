@@ -20,3 +20,5 @@ __pycache__/
 
 # Supabase CLI local cache
 supabase/.temp/
+# Agent workflow artefacts (plans, reviews, screenshots)
+.agents/
