@@ -135,8 +135,12 @@ for (const [width, height, tag] of [[1280, 720, '1280x720'], [375, 812, '375x812
     if (tag === '1280x720') {
       await page.getByTestId('crest-inventory').screenshot({ path: SHOTS + 'crest-inventory.png' });
       // Sold announcement: the sold crest stays on the stage with its owner.
-      await page.evaluate((s) => window.__show(s), { phase: 'CREST_AUCTION', viewer: 't1', host: 't1', active: null, lots: { barcelona: { status: 'SOLD', owner: 't3', price: 75 } }, soldFocus: 'barcelona' });
-      await page.screenshot({ path: SHOTS + 'crest-sold-announcement.png', fullPage: true });
+      await page.evaluate((s) => window.__show(s), { phase: 'CREST_COMPLETE', inventoryProcessed: true, buyback: 'ENDED', viewer: 't1', host: 't1', lots: { barcelona: { status: 'SOLD', owner: 't3', price: 75 }, 'real-madrid': { status: 'SOLD', owner: 't2', price: 120 }, chelsea: { status: 'UNSOLD' } } });
+      await expect(page.getByTestId('crest-complete-overview')).toBeVisible();
+      const own = await imgInfo(page.getByTestId('crest-complete-overview').locator('img'));
+      expect(own.length).toBeGreaterThan(0);
+      expectLoaded(own, 'final ownership');
+      await page.screenshot({ path: SHOTS + 'crest-final-ownership.png', fullPage: true });
     }
     expect(errors).toEqual([]);
   } finally { await browser.close(); }
