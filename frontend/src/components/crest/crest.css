@@ -1,0 +1,88 @@
+/* Crest auction room. Builds on the Player Auction classes in app/auction/[roomCode]/auction.css (header, stage, bid console, activity). */
+.auction-workspace.crest-workspace { height:auto; min-height:100dvh; max-width:100vw; overflow-x:hidden; }
+.crest-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:12px; width:100%; }
+.crest-main,.crest-side { min-width:0; display:flex; flex-direction:column; gap:12px; }
+@media (min-width:1024px) { .crest-grid { grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); align-items:start; } }
+.crest-card { border:1px solid var(--auction-border); border-radius:14px; background:#101720; padding:12px; min-width:0; }
+.crest-card > header { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--auction-muted); }
+.crest-card > header h3 { font-size:11px; color:#f1f5f9; letter-spacing:.08em; }
+.crest-scroll { max-height:260px; overflow-y:auto; overflow-x:hidden; }
+@media (max-height:620px) { .crest-scroll { max-height:200px; } }
+
+/* Stage */
+.crest-stage-body { display:flex; align-items:center; gap:18px; padding:16px; min-width:0; }
+.crest-stage-art { flex:0 0 auto; display:grid; place-items:center; width:clamp(104px,26vh,200px); height:clamp(104px,26vh,200px); border-radius:18px; background:radial-gradient(circle at 50% 35%,#1d2b3a,#0d141c); border:1px solid #2a3a4c; padding:12px; }
+.crest-stage[data-status="ACTIVE"] .crest-stage-art { border-color:rgba(0,255,135,.5); box-shadow:0 0 24px rgba(0,255,135,.12); }
+.crest-stage[data-status="SOLD"] .crest-stage-art { border-color:rgba(245,197,66,.6); }
+.crest-stage[data-status="UNSOLD"] .crest-stage-art { border-color:#b7791f; opacity:.85; }
+.crest-stage-info { min-width:0; flex:1; }
+.crest-stage-info h2 { font-size:clamp(22px,3vw,32px); line-height:1.1; font-weight:800; letter-spacing:-.02em; overflow-wrap:anywhere; }
+.crest-stage-info p { margin-top:6px; color:#b6c9cf; font-size:12px; }
+.crest-stage-facts { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:11px; color:var(--auction-muted); }
+.crest-stage-facts b { color:#e5edf5; font-weight:650; margin-left:4px; font-variant-numeric:tabular-nums; }
+.crest-tag { display:inline-block; margin-top:8px; padding:2px 8px; border-radius:999px; border:1px solid #475569; color:#cbd5e1; font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+@media (max-width:520px) { .crest-stage-body { flex-direction:column; text-align:center; padding:14px 12px; } .crest-stage-facts { justify-content:center; } }
+@media (max-height:620px) and (min-width:700px) { .crest-stage-body { padding:10px 14px; } }
+
+/* Bid console additions */
+.crest-bidder { display:flex; align-items:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid rgba(36,44,61,.6); min-width:0; }
+.crest-bidder strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.crest-bidder small { color:#94a3b8; font-size:11px; }
+.crest-quick { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.crest-quick button { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:44px; border:1px solid #395348; border-radius:8px; background:#13271f; padding:6px; cursor:pointer; transition:background .15s,border-color .15s; }
+.crest-quick button:hover:not(:disabled) { background:#204435; border-color:#00ff87; }
+.crest-quick button:disabled { opacity:.45; cursor:not-allowed; }
+.crest-quick strong { color:#80ffc0; font-size:15px; font-variant-numeric:tabular-nums; }
+.crest-quick span { color:#b5cabe; font-size:10px; font-variant-numeric:tabular-nums; }
+.crest-custom { display:flex; gap:8px; margin-top:10px; }
+.crest-custom input { flex:1; min-width:0; min-height:44px; border-radius:8px; border:1px solid #2f3f52; background:#0b121a; color:#f1f5f9; padding:0 12px; font-size:14px; font-variant-numeric:tabular-nums; }
+.crest-custom input:disabled { opacity:.5; }
+.crest-custom button { min-width:96px; min-height:44px; }
+.crest-reason { margin-top:10px; padding:9px 11px; border-radius:8px; background:#352d1d; color:#f4cf80; font-size:12px; }
+.crest-field-error { margin-top:6px; font-size:11px; color:#fca5a5; }
+@media (max-width:420px) { .crest-quick strong { font-size:13px; } .auction-primary-actions { grid-template-columns:minmax(0,1fr); } }
+
+/* Team overview */
+.crest-team-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.crest-team-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 10px; align-items:center; padding:8px 10px; border-radius:10px; background:#151e29; border:1px solid transparent; }
+.crest-team-row[data-highest="true"] { border-color:rgba(0,255,135,.5); background:#10261d; }
+.crest-team-row[data-mine="true"] { border-color:rgba(56,189,248,.45); }
+.crest-team-name { font-size:13px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.crest-team-name em { margin-left:6px; font-size:9px; font-style:normal; font-weight:800; color:#7dd3fc; letter-spacing:.06em; text-transform:uppercase; }
+.crest-team-sub { font-size:11px; color:var(--auction-muted); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.crest-team-purse { font-size:13px; font-weight:750; color:#67efad; font-variant-numeric:tabular-nums; text-align:right; }
+.crest-badge { display:inline-block; padding:1px 7px; border-radius:999px; border:1px solid #334155; font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#94a3b8; white-space:nowrap; }
+.crest-badge[data-tone="lead"] { color:#00ff87; border-color:rgba(0,255,135,.5); background:rgba(0,255,135,.1); }
+.crest-badge[data-tone="owned"] { color:#f5c542; border-color:rgba(245,197,66,.55); background:rgba(245,197,66,.1); }
+.crest-badge[data-tone="can"] { color:#7dd3fc; border-color:rgba(125,211,252,.45); }
+
+/* Inventory */
+.crest-inventory { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr)); gap:8px; }
+.crest-lot { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 6px; border-radius:10px; border:1px solid #2a3647; background:#131b26; text-align:center; min-width:0; }
+.crest-lot b { font-size:11px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.crest-lot small { font-size:10px; color:var(--auction-muted); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.crest-lot[data-status="AVAILABLE"] { border-style:dashed; }
+.crest-lot[data-status="LIVE"] { border-color:#00ff87; background:#10261d; box-shadow:0 0 0 1px rgba(0,255,135,.25); animation:crest-pulse 1.6s ease-in-out infinite; }
+.crest-lot[data-status="SOLD"] { border-color:rgba(245,197,66,.6); background:#241f10; }
+.crest-lot[data-status="UNSOLD"] { border-color:#b7791f; background:#2a1d0a; }
+.crest-lot[data-status="LIVE"] .crest-lot-state { color:#00ff87; }
+.crest-lot[data-status="SOLD"] .crest-lot-state { color:#f5c542; }
+.crest-lot[data-status="UNSOLD"] .crest-lot-state { color:#fbbf24; }
+.crest-lot-state { font-size:9px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:#94a3b8; }
+@keyframes crest-pulse { 50% { box-shadow:0 0 0 4px rgba(0,255,135,.12); } }
+@media (prefers-reduced-motion:reduce) { .crest-lot[data-status="LIVE"] { animation:none; } }
+.crest-subheading { margin:10px 0 6px; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#fbbf24; }
+
+/* Host + complete overview */
+.crest-host { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border:1px solid #3d3a1f; border-radius:14px; background:#17160d; }
+.crest-host p { flex:1 1 220px; font-size:12px; color:#e6d9a3; }
+.crest-complete-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr)); gap:8px; }
+.crest-complete-card { display:flex; gap:10px; padding:10px; border-radius:12px; background:#151e29; border:1px solid #263342; min-width:0; }
+.crest-complete-card dl { display:grid; grid-template-columns:1fr auto; gap:2px 10px; font-size:11px; flex:1; min-width:0; }
+.crest-complete-card dt { color:var(--auction-muted); }
+.crest-complete-card dd { text-align:right; font-variant-numeric:tabular-nums; font-weight:650; }
+.crest-continue { width:100%; min-height:56px; font-size:17px; font-weight:900; letter-spacing:.04em; }
+.crest-waiting-feed { padding:14px; text-align:center; color:var(--auction-muted); font-size:13px; }
+.crest-bid-actions .auction-primary-actions { grid-template-columns:minmax(0,1fr); }
+.crest-bidder > div { min-width:0; }
+.crest-bidder small { overflow-wrap:anywhere; }

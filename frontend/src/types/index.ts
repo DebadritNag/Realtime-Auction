@@ -96,6 +96,12 @@ export interface Team {
   retainedCount?: number;
   retentionSpent?: number;
   auctionPurse?: number;
+  /** Crest auction purse split (Cr). Present only when the crest auction is enabled for the room. */
+  crestEnabled?: boolean;
+  initialPurse?: number;
+  crestSpent?: number;
+  playerSpent?: number;
+  crest?: { id: string; name: string; imagePath: string; placeholder: boolean } | null;
   /** Legacy restored rooms only. claimed is false while no manager owns the team. */
   claimed?: boolean;
 }
@@ -158,6 +164,9 @@ export interface RoomSettings {
   minPlayerBasePrice: number; // e.g. 2
   playerPoolSource: "default" | "csv" | "custom" | "fc26" | "fc27";
   retentionEnabled?: boolean;
+  /** Crest auction before the player auction. Default off; crestCount is 10..15. */
+  crestAuctionEnabled?: boolean;
+  crestCount?: number;
   filters?: {
     minOvr: number;
     maxOvr: number;

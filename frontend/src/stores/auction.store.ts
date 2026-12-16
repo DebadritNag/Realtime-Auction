@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Player,Team,Bid,AISuggestion } from '@/types';
-import type { RoomStateDTO,ServerEvent,HostCommand } from '@/types/backend';
+import type { RoomStateDTO,ServerEvent,HostCommand,CrestHostCommand } from '@/types/backend';
 import { webSocketService } from '@/services/websocket.service';
 import { roomService } from '@/services/room.service';
 import { mapPlayer,mapTeams,mapRecommendation } from '@/services/contract';
@@ -28,7 +28,7 @@ interface Store{
  /** Set only by a server PLAYER_POOL_UPDATED event, once per batch. Never by ROOM_STATE or a local import response. */
  poolNotice:PoolNotice|null;dismissPoolNotice:()=>void;
  initAuction:(code:string)=>void;leaveAuction:()=>void;handleServerEvent:(e:ServerEvent)=>void;
- placeBid:(amount:number)=>void;hostCommand:(type:HostCommand)=>Promise<void>;hostPause:()=>void;hostResume:()=>void;hostSkip:()=>void;hostEnd:()=>void;
+ placeBid:(amount:number)=>void;placeCrestBid:(amountLakhs:number)=>void;crestCommand:(type:CrestHostCommand)=>Promise<void>;hostCommand:(type:HostCommand)=>Promise<void>;hostPause:()=>void;hostResume:()=>void;hostSkip:()=>void;hostEnd:()=>void;
  reconnect:()=>void;clearBidError:()=>void;dismissSoldOverlay:()=>void;dismissUnsoldOverlay:()=>void;
 }
 let unsubscribe:(()=>void)|undefined;let generation=0;
@@ -80,6 +80,32 @@ function syncAnnouncements(s:RoomStateDTO,serverTime:number){
   if(serverTime-a.at<FRESH_ANNOUNCEMENT_MS)offerAnnouncement(a);else markSeen(a.id);
  }
 }
+/** Toasts for backend-confirmed crest events. The activity feed itself comes from the persisted snapshot. */
+function crestToast(event:ServerEvent,state:Store){
+ const crest=state.snapshot?.crestAuction;if(!crest)return;
+ const mine=state.snapshot?.currentUserTeam.id;
+ const lot=(id:string)=>crest.inventory.find(l=>l.id===id);
+ const team=(id:string|null|undefined)=>state.teams.find(t=>t.id===id);
+ switch(event.type){
+  case 'CREST_STARTED':toast.info(event.payload.crest.name+' is up for auction at '+event.payload.basePriceLakhs+' Lakhs.');break;
+  case 'CREST_BID_UPDATED':{
+   const p=event.payload;
+   if(p.highestBidderTeamId===mine)toast.success('Your bid of '+p.amountLakhs+' Lakhs is the highest.');
+   else if(crest.active?.highestBidderTeamId===mine&&mine)toast.warning('You were outbid: '+(team(p.highestBidderTeamId)?.name??'Another team')+' bid '+p.amountLakhs+' Lakhs.');
+   break;}
+  case 'CREST_SOLD':{
+   const p=event.payload,name=lot(p.crestId)?.name??'The crest';
+   if(p.teamId===mine)toast.success('You acquired '+name+' for '+p.priceLakhs+' Lakhs.');
+   else toast.info(name+' sold to '+(team(p.teamId)?.name??'a team')+' for '+p.priceLakhs+' Lakhs.');
+   break;}
+  case 'CREST_UNSOLD':toast.info((lot(event.payload.crestId)?.name??'The crest')+' went unsold.');break;
+  case 'CREST_BUYBACK_STARTED':toast.info('Unsold crest buyback has started. Teams without a crest can bid.');break;
+  case 'CREST_BUYBACK_ENDED':toast.info('Unsold crest buyback has ended.');break;
+  case 'CREST_BUYBACK_SKIPPED':toast.info('The host skipped the unsold crest buyback.');break;
+  case 'CREST_AUCTION_COMPLETED':toast.success('The crest auction is complete.');break;
+  case 'PLAYER_AUCTION_PHASE_STARTED':toast.success('The player auction is starting.');break;
+ }
+}
 export const useAuctionStore=create<Store>((set,get)=>({
  ...initial,
  initAuction:code=>{
@@ -125,7 +151,7 @@ export const useAuctionStore=create<Store>((set,get)=>({
     serverTimeOffset:event.serverTime-Date.now(),currentPot:s.activePotId??'',
     ...(playerChanged?{aiSuggestion:null,recentBids:[],skipVoteNotice:null}:{}),
     // The persisted snapshot is the source of the feed and recent bids, so a refresh restores them without duplicates.
-    ...(s.activity?{activityFeed:s.activity.slice(0,FEED_LIMIT).map(a=>({id:a.id,kind:a.kind,at:a.at,teamName:a.teamName,playerName:a.playerName,amountCr:a.amountCr,detail:a.kind==='RETENTION'?retentionText(a.detail):a.detail}))}:{}),
+    ...(s.activity?{activityFeed:s.activity.filter((a):a is typeof a&{kind:ActivityEntry['kind']}=>!a.kind.startsWith('CREST_')).slice(0,FEED_LIMIT).map(a=>({id:a.id,kind:a.kind,at:a.at,teamName:a.teamName,playerName:a.playerName,amountCr:a.amountCr,detail:a.kind==='RETENTION'?retentionText(a.detail):a.detail}))}:{}),
     ...(s.recentBids?{recentBids:s.recentBids.map(b=>{const team=teams.find(t=>t.id===b.teamId);return {id:b.id,amount:b.amountCr,teamId:b.teamId,teamName:team?.name??b.teamName,teamShortName:team?.shortName,teamLogo:team?.logo,bidderId:team?.managerId,bidderUsername:team?.managerUsername,timestamp:b.at} as Bid;})}:{})});
    useRoomStore.getState().applySnapshot(s);
    syncAnnouncements(s,event.serverTime);
@@ -172,12 +198,23 @@ export const useAuctionStore=create<Store>((set,get)=>({
    offerAnnouncement(fromCompletion(event.payload));
   }else if(event.type==='RETENTION_RESET'){
    set({retentionAnnouncement:null,retentionQueue:[]});
+  }else if(event.type.startsWith('CREST_')||event.type==='PLAYER_AUCTION_PHASE_STARTED'){
+   crestToast(event,state);
   }else if(event.type==='BID_REJECTED'||event.type==='ERROR'){toast.error(event.payload.message);set({bidErrorNotice:event.payload.message,...(event.type==='ERROR'&&event.payload.reason==='ROOM_NOT_FOUND'?{roomMissing:true}:{})});}
  },
  placeBid:amount=>{
   const s=get().snapshot;if(!s?.activePlayerId)return;
   try{croreToUnits(amount);}catch(e){bidFail(normalizeError(e).message);return;}
   void webSocketService.send({type:'PLACE_BID',payload:{roomCode:s.roomCode,amountCr:amount,playerId:s.activePlayerId}}).catch(e=>bidFail(normalizeError(e).message));
+ },
+ placeCrestBid:amountLakhs=>{
+  const s=get().snapshot;if(!s?.crestAuction?.active)return;
+  if(!Number.isSafeInteger(amountLakhs)||amountLakhs<=0){bidFail('Enter a whole number of Lakhs.');return;}
+  void webSocketService.send({type:'PLACE_CREST_BID',payload:{roomCode:s.roomCode,amountLakhs,crestId:s.crestAuction.active.crestId}}).catch(e=>bidFail(normalizeError(e).message));
+ },
+ crestCommand:async type=>{
+  const code=get().roomCode;if(!code)return;
+  try{await webSocketService.send({type,payload:{roomCode:code}});}catch(e){bidFail(normalizeError(e).message);throw e;}
  },
  hostCommand:async type=>{
   const code=get().roomCode;if(!code)return;

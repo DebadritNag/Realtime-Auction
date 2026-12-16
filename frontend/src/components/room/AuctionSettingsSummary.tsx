@@ -112,6 +112,16 @@ export const AuctionSettingsSummary: React.FC<AuctionSettingsSummaryProps> = ({
           </span>
         </div>
 
+        {settings.crestAuctionEnabled && (
+          <div className="bg-[#151a24] p-3 rounded-xl border border-[#242c3d]" data-testid="crest-summary">
+            <span className="text-[10px] text-[#64748b] font-bold uppercase block mb-1">
+              CREST AUCTION
+            </span>
+            <span className="text-sm font-bold text-[#f5c542]">
+              On: 50 Lakhs base, +5 Lakhs
+            </span>
+          </div>
+        )}
         <div className="bg-[#151a24] p-3 rounded-xl border border-[#242c3d]">
           <span className="text-[10px] text-[#64748b] font-bold uppercase block mb-1">
             BID INCREMENTS

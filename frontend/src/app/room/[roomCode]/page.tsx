@@ -14,6 +14,8 @@ import { AuctionSettingsSummary } from "@/components/room/AuctionSettingsSummary
 import { HostControls } from "@/components/room/HostControls";
 import { HostConnectionPanel } from "@/components/auction/HostConnectionPanel";
 import { RetentionStatusCard } from "@/components/retention/RetentionStatusCard";
+import { CrestLobbyPanel } from "@/components/crest/CrestLobbyPanel";
+import { isCrestPhaseActive } from "@/lib/crest";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Users } from "lucide-react";
@@ -66,6 +68,13 @@ export default function RoomLobbyPage({
   }, [snapshot?.status, livePhase, roomCode, router]);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
+  // The crest room takes over once the crest auction has started (until the player auction runs).
+  const crestPhase = snapshot?.crestAuction?.phase;
+  useEffect(() => {
+    if (snapshot?.status === "LOBBY" && isCrestPhaseActive(crestPhase))
+      router.replace(`/room/${roomCode}/crest`);
+  }, [snapshot?.status, crestPhase, roomCode, router]);
+
   const handleStartAuction = () => {
     void useAuctionStore.getState().hostCommand("START_AUCTION").catch(() => {});
   };
@@ -115,6 +124,12 @@ export default function RoomLobbyPage({
   const displayTeams = liveTeams.length > 0 ? liveTeams : room.teams;
   const retentionEnabled = (snapshot?.settings.retention?.enabled ?? room.settings.retentionEnabled) === true;
   const retentionPhase = snapshot?.retention?.phase;
+  const crest = snapshot?.crestAuction ?? null;
+  const crestEnabled = crest?.enabled === true;
+  const minimumTeams = snapshot?.settings.minimumParticipants ?? 2;
+  const crestBlockedReason = retentionEnabled && retentionPhase !== "FINALIZED"
+    ? "Finalize player retention before starting the crest auction."
+    : displayTeams.length < minimumTeams ? `At least ${minimumTeams} teams must join first.` : null;
   return (
     <>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
@@ -143,9 +158,21 @@ export default function RoomLobbyPage({
           startBlockedReason={
             retentionEnabled && retentionPhase !== "FINALIZED"
               ? "Player retention must be finalized before the auction can start."
+              : crestEnabled
+              ? "Crest auction is enabled. Run it first, then continue to the player auction."
               : null
           }
         />
+
+        {crest && crestEnabled ? (
+          <CrestLobbyPanel
+            roomCode={roomCode}
+            crest={crest}
+            isHost={isHost}
+            canStart={connectionStatus === "SYNCED"}
+            blockedReason={crestBlockedReason}
+          />
+        ) : null}
 
         {retentionEnabled && snapshot?.retention ? (
           <RetentionStatusCard

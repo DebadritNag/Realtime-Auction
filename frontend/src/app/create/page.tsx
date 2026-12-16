@@ -34,6 +34,8 @@ export default function CreateRoomPage() {
     minPlayerBasePrice: 5,
     playerPoolSource: "default",
     retentionEnabled: false,
+    crestAuctionEnabled: false,
+    crestCount: 12,
     filters: {
       minOvr: 84,
       maxOvr: 93,
@@ -954,6 +956,72 @@ export default function CreateRoomPage() {
             )}
           </div>
           {/* END: FormCard4 */}
+
+          {/* BEGIN: FormCard5 - Crest Auction */}
+          <div className="rounded-xl bg-[#081725] subtle-card-border p-4 sm:p-5 shadow-xl transition-all hover:border-[#7495B2]/40" data-testid="crest-card">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center space-x-3">
+                <span className="w-6 h-6 rounded-md bg-[#f5c542]/20 text-[#f5c542] border border-[#f5c542]/40 flex items-center justify-center text-xs font-bold">
+                  5
+                </span>
+                <div>
+                  <h2 className="text-xs sm:text-[13px] font-extrabold uppercase tracking-wide text-white">
+                    ENABLE CREST AUCTION
+                  </h2>
+                  <p className="text-[11px] text-[#7E92A5]" data-testid="crest-description">
+                    Allow teams to compete for their club crests before the player auction begins.
+                  </p>
+                </div>
+              </div>
+
+              <label className="relative inline-flex items-center cursor-pointer shrink-0" aria-label="Toggle Crest Auction">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  data-testid="crest-toggle"
+                  checked={formData.crestAuctionEnabled === true}
+                  onChange={(e) => setFormData(prev => ({...prev, crestAuctionEnabled: e.target.checked}))}
+                  className="sr-only peer"
+                />
+                <div className="w-10 h-5 bg-[#0B1E2E] peer-focus-visible:ring-2 peer-focus-visible:ring-[#f5c542] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#f5c542] motion-reduce:after:transition-none"></div>
+                <span className="ml-2 w-7 text-[11px] font-bold text-[#cbd5e1]">{formData.crestAuctionEnabled ? "ON" : "OFF"}</span>
+              </label>
+            </div>
+
+            {formData.crestAuctionEnabled && (
+              <div className="mt-3.5 space-y-3" data-testid="crest-config">
+                <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="rounded-lg bg-[#0A1724] border border-[#7495B2]/25 p-2.5">
+                    <dt className="text-[10px] font-bold uppercase tracking-wider text-[#8FA5B8]">Base price</dt>
+                    <dd className="mt-0.5 font-mono text-sm font-bold text-white">50 Lakhs (0.5 Cr)</dd>
+                  </div>
+                  <div className="rounded-lg bg-[#0A1724] border border-[#7495B2]/25 p-2.5">
+                    <dt className="text-[10px] font-bold uppercase tracking-wider text-[#8FA5B8]">Bid increment</dt>
+                    <dd className="mt-0.5 font-mono text-sm font-bold text-white">5 Lakhs</dd>
+                  </div>
+                  <div className="rounded-lg bg-[#0A1724] border border-[#7495B2]/25 p-2.5">
+                    <dt className="text-[10px] font-bold uppercase tracking-wider text-[#8FA5B8]">Crests per team</dt>
+                    <dd className="mt-0.5 font-mono text-sm font-bold text-white">1 maximum</dd>
+                  </div>
+                </dl>
+                <label className="flex items-center justify-between gap-3 text-xs text-[#cbd5e1]">
+                  <span>Number of crests in the auction</span>
+                  <select
+                    data-testid="crest-count"
+                    value={formData.crestCount ?? 12}
+                    onChange={(e) => setFormData(prev => ({...prev, crestCount: Number(e.target.value)}))}
+                    className="rounded-lg bg-[#0A1724] border border-[#7495B2]/40 px-2 py-1.5 text-sm font-bold text-white"
+                  >
+                    {[10, 11, 12, 13, 14, 15].map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+                <p className="text-[11px] text-[#8CA0B3]">
+                  Crests are auctioned one by one before the player auction. Crest spending comes out of the same purse. The host can review the crest inventory in the lobby.
+                </p>
+              </div>
+            )}
+          </div>
+          {/* END: FormCard5 */}
 
           {/* BEGIN: ActionButton */}
           <div className="pt-1">

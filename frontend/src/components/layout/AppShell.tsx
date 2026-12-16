@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isProtected = PROTECTED.test(pathname);
   const isAuthPage = AUTH_PAGES.test(pathname);
   const roomCode =
-    pathname.match(/^\/(?:room|auction)\/([^/]+)(?:\/retention)?$/)?.[1]?.toUpperCase() ?? null;
+    pathname.match(/^\/(?:room|auction)\/([^/]+)(?:\/(?:retention|crest))?$/)?.[1]?.toUpperCase() ?? null;
 
   // Boot auth once per mount
   useEffect(() => { void initializeAuth(); }, [initializeAuth]);

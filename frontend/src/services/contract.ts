@@ -39,20 +39,23 @@ export function mapTeams(s:RoomStateDTO):Team[]{
    positions:{gk:squad.filter(p=>p.position==='GK').length,def:squad.filter(p=>p.position==='DEF').length,mid:squad.filter(p=>p.position==='MID').length,att:squad.filter(p=>p.position==='ATT').length,total:squad.length},
    ready:false,connected:!unclaimed&&s.connectedUsers.includes(t.userId),
    retainedCount:t.retainedCount??0,retentionSpent:t.retentionSpentCr??0,auctionPurse:t.auctionPurseCr??t.startingBudgetCr,
-   ...(t.claimed===undefined?{}:{claimed:t.claimed})};
+   ...(t.claimed===undefined?{}:{claimed:t.claimed}),
+   ...(t.crestEnabled?{crestEnabled:true,initialPurse:t.initialPurseCr??t.startingBudgetCr,crestSpent:t.crestSpentCr??0,playerSpent:t.playerSpentCr??t.spentCr,
+    crest:t.crest?{id:t.crest.id,name:t.crest.name,imagePath:t.crest.imagePath,placeholder:t.crest.placeholder}:null}:{})};
  });
 }
 export function mapSettings(s:SettingsDTO,name:string):RoomSettings{
  return {auctionName:name,numberOfTeams:s.numberOfTeams,startingBudget:s.startingBudgetCr,minSquadSize:s.minSquadSize,maxSquadSize:s.maxSquadSize,
  playerTimerSeconds:s.playerTimerSeconds,antiSnipingEnabled:s.antiSnipingEnabled,antiSnipingThresholdSeconds:s.antiSnipingThresholdSeconds,
- timerResetDurationSeconds:s.antiSnipingResetSeconds,minPlayerBasePrice:s.minimumBasePriceCr,playerPoolSource:s.playerPoolSource==='FC26'?'fc26':s.playerPoolSource==='FC27'?'fc27':'default',retentionEnabled:s.retention?.enabled===true};
+ timerResetDurationSeconds:s.antiSnipingResetSeconds,minPlayerBasePrice:s.minimumBasePriceCr,playerPoolSource:s.playerPoolSource==='FC26'?'fc26':s.playerPoolSource==='FC27'?'fc27':'default',retentionEnabled:s.retention?.enabled===true,crestAuctionEnabled:s.crestAuction?.enabled===true,crestCount:s.crestAuction?.crestCount??12};
 }
 export function settingsToDTO(s:Partial<RoomSettings>):Partial<SettingsDTO>{
  return Object.fromEntries(Object.entries({numberOfTeams:s.numberOfTeams,startingBudgetCr:s.startingBudget,minSquadSize:s.minSquadSize,maxSquadSize:s.maxSquadSize,
  playerTimerSeconds:s.playerTimerSeconds,antiSnipingEnabled:s.antiSnipingEnabled,antiSnipingThresholdSeconds:s.antiSnipingThresholdSeconds,
  antiSnipingResetSeconds:s.timerResetDurationSeconds,minimumBasePriceCr:s.minPlayerBasePrice,
  playerPoolSource:s.playerPoolSource===undefined?undefined:s.playerPoolSource==='fc26'?'FC26':s.playerPoolSource==='fc27'?'FC27':'DEFAULT',
- retention:s.retentionEnabled===undefined?undefined:{enabled:s.retentionEnabled}}).filter(([,v])=>v!==undefined));
+ retention:s.retentionEnabled===undefined?undefined:{enabled:s.retentionEnabled},
+ crestAuction:s.crestAuctionEnabled===undefined?undefined:{enabled:s.crestAuctionEnabled,crestCount:s.crestCount??12}}).filter(([,v])=>v!==undefined));
 }
 export function mapRoom(s:RoomStateDTO):AuctionRoom{
  return {roomCode:s.roomCode,name:s.room.auctionName,hostId:s.host.userId,hostUsername:s.teams.find(t=>t.userId===s.host.userId)?.name??'Host',

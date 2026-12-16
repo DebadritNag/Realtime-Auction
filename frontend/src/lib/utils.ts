@@ -17,9 +17,11 @@ export function formatCr(amountInCrores: number): string {
     return "₹0 Cr";
   }
   // Trim trailing zeros if exact integer
+  // Crest purchases can leave 5-Lakh remainders (e.g. 98.80, 99.45): show two decimals instead of rounding.
+  const oneDecimalExact = Math.abs(Math.round(amountInCrores * 10) - amountInCrores * 10) < 1e-6;
   const formatted = Number.isInteger(amountInCrores)
     ? amountInCrores.toString()
-    : amountInCrores.toFixed(1).replace(/\.0$/, "");
+    : (oneDecimalExact ? amountInCrores.toFixed(1) : amountInCrores.toFixed(2)).replace(/\.0$/, "");
   return `₹${formatted} Cr`;
 }
 

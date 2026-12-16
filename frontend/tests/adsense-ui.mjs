@@ -13,7 +13,7 @@ import {createRoot} from 'react-dom/client';
 import {AdSlot} from './src/components/ads/AdSlot';
 import {ADSENSE_SLOTS, ADSENSE_CLIENT, isAdRouteAllowed} from './src/lib/adsense';
 window.__testPathname = new URLSearchParams(location.search).get('path') || '/home';
-window.__cfg = {client: ADSENSE_CLIENT, envSlots: ADSENSE_SLOTS, allowed: Object.fromEntries(['/', '/home', '/results/ABC123', '/team/ABC123/t1', '/room/ABC123', '/room/ABC123/retention', '/auction/ABC123', '/join', '/create', '/auth/signin'].map(p => [p, isAdRouteAllowed(p)]))};
+window.__cfg = {client: ADSENSE_CLIENT, envSlots: ADSENSE_SLOTS, allowed: Object.fromEntries(['/', '/home', '/results/ABC123', '/team/ABC123/t1', '/room/ABC123', '/room/ABC123/retention', '/room/ABC123/crest', '/auction/ABC123', '/join', '/create', '/auth/signin'].map(p => [p, isAdRouteAllowed(p)]))};
 const slot = new URLSearchParams(location.search).get('slot') || undefined;
 createRoot(document.getElementById('root')).render(<React.StrictMode><div style={{width:320}}><AdSlot slot={slot} format="auto" responsive /></div></React.StrictMode>);
 `);
@@ -34,7 +34,7 @@ async function mount(query, setup) {
   const t = await mount('');
   expect(await t.page.evaluate(() => window.__cfg.client)).toBe(CLIENT);
   expect(Object.values(await t.page.evaluate(() => window.__cfg.envSlots)).every((v) => v === undefined)).toBe(true);
-  expect(await t.page.evaluate(() => window.__cfg.allowed)).toEqual({ '/': true, '/home': true, '/results/ABC123': true, '/team/ABC123/t1': true, '/room/ABC123': false, '/room/ABC123/retention': false, '/auction/ABC123': false, '/join': false, '/create': false, '/auth/signin': false });
+  expect(await t.page.evaluate(() => window.__cfg.allowed)).toEqual({ '/': true, '/home': true, '/results/ABC123': true, '/team/ABC123/t1': true, '/room/ABC123': false, '/room/ABC123/retention': false, '/room/ABC123/crest': false, '/auction/ABC123': false, '/join': false, '/create': false, '/auth/signin': false });
   await expect(t.page.getByTestId('ad-slot')).toHaveCount(0);
   expect(await t.page.evaluate(() => window.__pushes)).toBe(0);
   await t.browser.close();
@@ -58,7 +58,7 @@ async function mount(query, setup) {
   await t.browser.close();
   console.log('PASS: ins carries the right client/slot, pushes once under StrictMode, collapses on unfilled');
 }
-for (const path of ['/room/ABC123', '/room/ABC123/retention', '/auction/ABC123']) {
+for (const path of ['/room/ABC123', '/room/ABC123/retention', '/room/ABC123/crest', '/auction/ABC123']) {
   const t = await mount('slot=1234567890&path=' + encodeURIComponent(path));
   await expect(t.page.getByTestId('ad-slot')).toHaveCount(0);
   expect(await t.page.evaluate(() => window.__pushes)).toBe(0);

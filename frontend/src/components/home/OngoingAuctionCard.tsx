@@ -12,6 +12,7 @@ export const STATUS_LABELS: Record<OngoingStatus, string> = {
   WAITING_FOR_TEAMS: "WAITING FOR TEAMS",
   RETENTION_IN_PROGRESS: "RETENTION IN PROGRESS",
   READY_TO_START: "READY TO START",
+  CREST_AUCTION: "CREST AUCTION",
   LIVE_AUCTION: "LIVE AUCTION",
   PAUSED: "PAUSED",
   COMPLETED: "COMPLETED",
@@ -23,6 +24,7 @@ const TONES: Partial<Record<OngoingStatus, string>> = {
   PAUSED: "text-amber-300 border-amber-400/40 bg-amber-400/10",
   RETENTION_IN_PROGRESS: "text-sky-300 border-sky-400/40 bg-sky-400/10",
   READY_TO_START: "text-cyan-300 border-cyan-400/40 bg-cyan-400/10",
+  CREST_AUCTION: "text-[#f5c542] border-[#f5c542]/40 bg-[#f5c542]/10",
 };
 
 export interface OngoingAuctionCardProps {
@@ -52,6 +54,10 @@ export const OngoingAuctionCard: React.FC<OngoingAuctionCardProps> = ({ summary:
         <div><dt className="inline">Sold: </dt><dd className="inline text-white font-semibold">{s.playersSold}</dd></div>
         <div><dt className="inline">Remaining: </dt><dd className="inline text-white font-semibold">{s.playersRemaining ?? "-"}</dd></div>
         {where ? <div className="col-span-2"><dt className="inline">Position: </dt><dd className="inline text-white">{where}</dd></div> : null}
+        {s.crest ? (
+          <div className="col-span-2 truncate" data-testid="ongoing-crest"><dt className="inline">Crests: </dt>
+            <dd className="inline text-white font-semibold">{s.crest.soldCount}/{s.crest.total} sold{s.crest.activeCrestName ? ", on the block: " + s.crest.activeCrestName : ""}</dd></div>
+        ) : null}
         {cp ? (
           <div className="col-span-2 truncate"><dt className="inline">On the block: </dt>
             <dd className="inline text-white font-semibold">{cp.name} ({cp.currentBidCr} Cr{cp.highestBidderTeamName ? ", " + cp.highestBidderTeamName : ""})</dd></div>
