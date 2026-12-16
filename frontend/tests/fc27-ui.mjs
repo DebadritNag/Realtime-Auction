@@ -209,4 +209,26 @@ createRoot(document.getElementById('root')).render(<button id="go" onClick={()=>
     expect(text).toContain('(87)');
   } finally { await browser.close(); }
 }
-console.log('PASS: fc27-ui');
+const squadBundle = await bundleEntry(`
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {ManagerSquad} from './src/components/manager-mode/ManagerSquad';
+const mk=(id,name,position,category,extra)=>({id,name,overall:90,position,category,club:'C',nationality:'N',stats:{},metadata:{},currentTeamId:'a',source:'AUCTION_SQUAD',ownershipStatus:'OWNED',availability:'SIGNED',acquisitionType:'AUCTION',acquisitionPriceUnits:5,secondaryPositions:'',...extra});
+const players=[mk('fc27:1','Keeper One','GK','GK',{database:'FC27',attributeSet:'GK',gkStats:{div:87,han:89,kic:78,ref:90,spd:47,pos:90}}),
+ mk('fc27:2','Out One','CB','DEF',{database:'FC27',attributeSet:'OUTFIELD',stats:{pace:64,shooting:46,passing:58,dribbling:65,defending:90,physical:84}}),
+ mk('3','Old Keeper','GK','GK',{stats:{pace:50,shooting:30,passing:45,dribbling:45,defending:20,physical:60}})];
+const state={myTeamId:'a',id:'t',name:'T',modeStatus:'ACTIVE',status:'ACTIVE',teams:[{id:'a',name:'Alpha FC',managerUsername:'m',transferBudgetUnits:100}],players,squadData:{sheets:[],lineups:[],contracts:[]},playerStats:{},seasonData:{currentSeasonId:'s',seasons:[{id:'s',number:1,status:'ACTIVE',finalStandings:[]}]}};
+createRoot(document.getElementById('root')).render(<ManagerSquad state={state as any} action={async()=>{}} busy={false}/>);
+`);
+{
+  const { browser, page, errors } = await openPage(squadBundle);
+  try {
+    const card = n => page.locator('article', { hasText: n });
+    const labels = async n => card(n).locator('[data-stat]').evaluateAll(els => els.map(e => e.getAttribute('data-stat')));
+    expect(await labels('Keeper One')).toEqual(GK);
+    expect(await labels('Out One')).toEqual(OUT);
+    await expect(card('Keeper One')).not.toContainText('PAC');
+    await expect(card('Old Keeper')).toContainText('PAC');
+    expect(errors).toEqual([]);
+  } finally { await browser.close(); }
+}console.log('PASS: fc27-ui');
