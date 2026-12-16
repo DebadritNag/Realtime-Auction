@@ -44,7 +44,7 @@ export interface TeamDTO {
  retainedCount?:number;retentionSpentCr?:number;auctionPurseCr?:number;
  /** Legacy restored rooms: false while no manager has claimed the team. */claimed?:boolean;remainingSlots?:number;
  /** Crest auction purse split (Cr); crest is the team's purchased crest or null. */
- crestEnabled?:boolean;crestId?:string|null;crest?:{id:string;name:string;imagePath:string;placeholder:boolean;finalPriceLakhs?:number|null}|null;
+ crestEnabled?:boolean;crestDecision?:CrestDecisionStatus|null;crestId?:string|null;crest?:{id:string;name:string;imagePath:string;placeholder:boolean;finalPriceLakhs?:number|null}|null;
  initialPurseCr?:number;crestSpentCr?:number;playerSpentCr?:number;
 }
 /** priceCr is null for players restored from a snapshot: their historical price is not known to the auction. */
@@ -109,20 +109,27 @@ export interface RoomStateDTO {
  /** Host viewers only. */teamPresence?:TeamPresenceDTO[];
 }
 export type OngoingStatus='NOT_STARTED'|'WAITING_FOR_TEAMS'|'RETENTION_IN_PROGRESS'|'READY_TO_START'|'LIVE_AUCTION'|'PAUSED'|'COMPLETED'|'CANCELLED'|'CREST_AUCTION';
-export interface ActivityDTO {id:string;kind:'BID'|'SOLD'|'UNSOLD'|'RECALLED'|'RETENTION'|'CREST_BID'|'CREST_SOLD'|'CREST_UNSOLD';at:number;teamId?:string;teamName?:string;playerId?:string;playerName?:string;amountCr?:number;detail?:string;
+export interface ActivityDTO {id:string;kind:'BID'|'SOLD'|'UNSOLD'|'RECALLED'|'RETENTION'|'CREST_BID'|'CREST_SOLD'|'CREST_UNSOLD'|'CREST_SKIPPED';at:number;teamId?:string;teamName?:string;playerId?:string;playerName?:string;amountCr?:number;detail?:string;
  crestId?:string;crestName?:string;amountLakhs?:number}
 export type CrestPhase='LOBBY'|'CREST_AUCTION'|'CREST_BUYBACK'|'CREST_COMPLETE'|'PLAYER_AUCTION';
+export type CrestDecisionStatus='PENDING'|'PURCHASED'|'SKIPPED';
+export type CrestSkipBlockedReason='CREST_PHASE_INVALID'|'CREST_ALREADY_OWNED'|'CREST_TEAM_SKIPPED'|'CREST_SKIP_WHILE_HIGHEST';
 export type CrestStatus='AVAILABLE'|'LIVE'|'SOLD'|'UNSOLD';
 export interface CrestLotDTO {id:string;name:string;imagePath:string;placeholder:boolean;order:number;basePriceLakhs:number;status:CrestStatus;ownerTeamId:string|null;finalPriceLakhs:number|null;buyback:boolean}
 export interface CrestPreviewDTO {label:string;total:number;crests:{id:string;name:string;imagePath:string;placeholder:boolean;basePriceLakhs:number;order:number}[]}
 export interface CrestActiveDTO {crestId:string;activationId:string;currentBidLakhs:number;currentBidCr:number;highestBidderTeamId:string|null;minimumNextBidLakhs:number|null;endsAt:number;remainingTimeMs:number;biddingOpen:boolean;bidCount:number;startedAt:number;buyback:boolean}
+export interface CrestDecisionCountsDTO {totalTeams:number;purchased:number;skipped:number;pending:number;completed:number;soldCrests:number;unsoldCrests:number}
+export interface CrestOverviewDTO {
+ owners:{crestId:string;teamId:string|null;priceLakhs:number|null}[];teamsWithoutCrest:string[];unsoldCrestIds:string[];
+ counts:CrestDecisionCountsDTO;pendingTeamIds:string[];skippedTeamIds:string[];noCrestsLeft:boolean;canContinue:boolean;canForceComplete:boolean;
+}
 export interface CrestAuctionDTO {
  enabled:boolean;crestCount:number;baseCrestPriceLakhs:number;incrementLakhs:number;phase:CrestPhase;inventoryProcessed:boolean;buyback:'NONE'|'ACTIVE'|'ENDED'|'SKIPPED';
  inventoryPreview:CrestPreviewDTO|null;inventory:CrestLotDTO[];active:CrestActiveDTO|null;nextCrestAt:number|null;
- teams:{teamId:string;crestId:string|null;crestSpentLakhs:number;crestSpentCr:number;remainingPurseCr:number;eligible:boolean;isHighest:boolean}[];
- viewer:{teamId:string;ownCrestId:string|null;canBid:boolean;maximumPermittedBidLakhs:number};
+ teams:{teamId:string;crestId:string|null;crestSpentLakhs:number;crestSpentCr:number;remainingPurseCr:number;eligible:boolean;isHighest:boolean;decision:CrestDecisionStatus;decisionVia:'SKIP'|'FORCE_COMPLETED'|null;decisionAt:number|null}[];
+ viewer:{teamId:string;ownCrestId:string|null;canBid:boolean;maximumPermittedBidLakhs:number;decision:CrestDecisionStatus;canSkip:boolean;skipBlockedReason:CrestSkipBlockedReason|null};
  recentBids:{id:string;teamId:string;teamName:string;amountLakhs:number;at:number}[];activity:ActivityDTO[];
- overview:{owners:{crestId:string;teamId:string|null;priceLakhs:number|null}[];teamsWithoutCrest:string[];unsoldCrestIds:string[]}|null;
+ overview:CrestOverviewDTO|null;
  startedAt:number|null;completedAt:number|null;playerAuctionAt:number|null;
 }
 export interface RecentBidDTO {id:string;teamId:string;teamName:string;amountCr:number;at:number}
@@ -152,12 +159,13 @@ export interface ResultsDTO {
 }
 type RoomPayload={roomCode:string;expectedSequence?:number};
 export type HostCommand='START_AUCTION'|'PAUSE_AUCTION'|'RESUME_AUCTION'|'NEXT_PLAYER'|'MARK_UNSOLD'|'START_RECALL'|'END_AUCTION'|CrestHostCommand;
-export type CrestHostCommand='START_CREST_AUCTION'|'START_CREST_BUYBACK'|'END_CREST_BUYBACK'|'SKIP_CREST_BUYBACK'|'CONTINUE_TO_PLAYER_AUCTION';
+export type CrestHostCommand='START_CREST_AUCTION'|'START_CREST_BUYBACK'|'END_CREST_BUYBACK'|'SKIP_CREST_BUYBACK'|'CONTINUE_TO_PLAYER_AUCTION'|'FORCE_COMPLETE_CREST';
 export type ClientCommand =
  | {type:'JOIN_ROOM'|'REJOIN_ROOM'|'REQUEST_STATE';payload:{roomCode:string};requestId?:string}
  | {type:HostCommand;payload:RoomPayload;requestId?:string}
  | {type:'PLACE_BID';payload:RoomPayload & {amountCr:number;playerId?:string};requestId?:string}
  | {type:'PLACE_CREST_BID';payload:RoomPayload & {amountLakhs:number;crestId?:string};requestId?:string}
+ | {type:'SKIP_CREST';payload:RoomPayload;requestId?:string}
  | {type:'VOTE_SKIP_PLAYER'|'REMOVE_SKIP_VOTE';payload:RoomPayload & {playerId:string;activationId:string};requestId?:string}
  | {type:'RETAIN_PLAYER'|'REMOVE_RETENTION_PLAYER';payload:RoomPayload & {playerId:string};requestId?:string}
  | {type:'START_RETENTION'|'CONFIRM_RETENTION'|'SKIP_RETENTION'|'FINALIZE_RETENTIONS'|'RESET_RETENTIONS';payload:RoomPayload;requestId?:string}
@@ -196,6 +204,7 @@ interface Payloads {
  CREST_TIMER_EXTENDED:{crestId:string;endsAt:number};
  CREST_SOLD:{crestId:string;teamId:string;priceLakhs:number;remainingBudgetCr:number;crestSpentCr:number};
  CREST_UNSOLD:{crestId:string};
+ CREST_TEAM_SKIPPED:{teamId:string;via:'SKIP'|'FORCE_COMPLETED';pendingCount:number};
  CREST_INVENTORY_PROCESSED:{unsoldCount:number;eligibleTeamCount:number};
  CREST_BUYBACK_STARTED:{crestIds:string[];eligibleTeamIds:string[]};
  CREST_BUYBACK_ENDED:{reason:string};CREST_BUYBACK_SKIPPED:Record<string,never>;
@@ -212,7 +221,7 @@ export function parseServerEvent(raw:string):ServerEvent | null {
  const value:unknown=JSON.parse(raw);
  if(!value || typeof value!=='object') throw new Error('Invalid server event');
  const e=value as Record<string,unknown>;
- const names=['CONNECTED','ROOM_STATE','ROOM_UPDATED','MEMBER_JOINED','MEMBER_LEFT','PRESENCE_UPDATED','AUCTION_STARTED','PLAYER_STARTED','BID_UPDATED','TIMER_EXTENDED','PLAYER_SOLD','PLAYER_UNSOLD','SKIP_VOTE_UPDATED','PLAYER_RECALLED','PLAYER_POOL_UPDATED','POOL_ADDITIONS_RELEASED','TEAM_UPDATED','RETENTION_STARTED','RETENTION_TURN_STARTED','RETENTION_PLAYER_RESERVED','RETENTION_PLAYER_RELEASED','RETENTION_TEAM_CONFIRMED','RETENTION_ALL_COMPLETED','RETENTION_FINALIZED','RETENTION_RESET','BUDGET_UPDATED','CREST_AUCTION_STARTED','CREST_STARTED','CREST_BID_UPDATED','CREST_TIMER_EXTENDED','CREST_SOLD','CREST_UNSOLD','CREST_INVENTORY_PROCESSED','CREST_BUYBACK_STARTED','CREST_BUYBACK_ENDED','CREST_BUYBACK_SKIPPED','CREST_AUCTION_COMPLETED','PLAYER_AUCTION_PHASE_STARTED','AUCTION_PAUSED','AUCTION_RESUMED','AUCTION_COMPLETED','COMMAND_ACK','BID_REJECTED','ERROR','PONG'];
+ const names=['CONNECTED','ROOM_STATE','ROOM_UPDATED','MEMBER_JOINED','MEMBER_LEFT','PRESENCE_UPDATED','AUCTION_STARTED','PLAYER_STARTED','BID_UPDATED','TIMER_EXTENDED','PLAYER_SOLD','PLAYER_UNSOLD','SKIP_VOTE_UPDATED','PLAYER_RECALLED','PLAYER_POOL_UPDATED','POOL_ADDITIONS_RELEASED','TEAM_UPDATED','RETENTION_STARTED','RETENTION_TURN_STARTED','RETENTION_PLAYER_RESERVED','RETENTION_PLAYER_RELEASED','RETENTION_TEAM_CONFIRMED','RETENTION_ALL_COMPLETED','RETENTION_FINALIZED','RETENTION_RESET','BUDGET_UPDATED','CREST_AUCTION_STARTED','CREST_STARTED','CREST_BID_UPDATED','CREST_TIMER_EXTENDED','CREST_SOLD','CREST_UNSOLD','CREST_TEAM_SKIPPED','CREST_INVENTORY_PROCESSED','CREST_BUYBACK_STARTED','CREST_BUYBACK_ENDED','CREST_BUYBACK_SKIPPED','CREST_AUCTION_COMPLETED','PLAYER_AUCTION_PHASE_STARTED','AUCTION_PAUSED','AUCTION_RESUMED','AUCTION_COMPLETED','COMMAND_ACK','BID_REJECTED','ERROR','PONG'];
  names.push('CUP_SETTINGS_UPDATED', 'CUP_ENABLED','CUP_QUALIFIERS_CONFIRMED','CUP_DRAW_COMPLETED','CUP_FIXTURE_UPDATED','CUP_GROUP_STANDINGS_UPDATED','CUP_SEMI_FINAL_READY','CUP_FINAL_READY','CUP_COMPLETED','TROPHY_AWARDED','FIXTURE_RESULT_UPDATED','FIXTURE_SCORERS_UPDATED','PLAYER_STATS_UPDATED','STANDINGS_UPDATED','SECRET_PLAYER_CLAIMED','SECRET_PLAYER_POOL_UPDATED','SECRET_PLAYER_REVEALED','SQUAD_UPDATED','FIXTURE_FORMAT_UPDATED','FIXTURES_GENERATED');
  if(typeof e.type!=='string'||!Number.isSafeInteger(e.sequence)||typeof e.serverTime!=='number'||!Number.isFinite(e.serverTime)||!e.payload||typeof e.payload!=='object') throw new Error('Invalid server envelope');
  // New informational signals during a rolling deployment are not corrupt state.

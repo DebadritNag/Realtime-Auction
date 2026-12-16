@@ -30,7 +30,7 @@ interface Store{
  /** Set only by a server PLAYER_POOL_UPDATED event, once per batch. Never by ROOM_STATE or a local import response. */
  poolNotice:PoolNotice|null;dismissPoolNotice:()=>void;
  initAuction:(code:string)=>void;leaveAuction:()=>void;handleServerEvent:(e:ServerEvent)=>void;
- placeBid:(amount:number)=>void;placeCrestBid:(amountLakhs:number)=>void;crestCommand:(type:CrestHostCommand)=>Promise<void>;hostCommand:(type:HostCommand)=>Promise<void>;hostPause:()=>void;hostResume:()=>void;hostSkip:()=>void;hostEnd:()=>void;
+ placeBid:(amount:number)=>void;placeCrestBid:(amountLakhs:number)=>void;crestCommand:(type:CrestHostCommand)=>Promise<void>;skipCrest:()=>Promise<void>;hostCommand:(type:HostCommand)=>Promise<void>;hostPause:()=>void;hostResume:()=>void;hostSkip:()=>void;hostEnd:()=>void;
  reconnect:()=>void;clearBidError:()=>void;dismissSoldOverlay:()=>void;dismissUnsoldOverlay:()=>void;
 }
 let unsubscribe:(()=>void)|undefined;let generation=0;
@@ -104,6 +104,11 @@ function crestToast(event:ServerEvent,state:Store){
    else toast.info(name+' sold to '+(team(p.teamId)?.name??'a team')+' for '+p.priceLakhs+' Lakhs.');
    break;}
   case 'CREST_UNSOLD':toast.info((lot(event.payload.crestId)?.name??'The crest')+' went unsold.');break;
+  case 'CREST_TEAM_SKIPPED':{
+   const p=event.payload,name=team(p.teamId)?.name??'A team';
+   if(p.via==='FORCE_COMPLETED')toast.info(p.teamId===mine?'The host completed the crest auction. You have no crest.':name+' was marked as skipped by the host.');
+   else toast.info(p.teamId===mine?'You skipped the crest auction.':name+' skipped the crest auction.');
+   break;}
   case 'CREST_BUYBACK_STARTED':toast.info('Unsold crest buyback has started. Teams without a crest can bid.');break;
   case 'CREST_BUYBACK_ENDED':toast.info('Unsold crest buyback has ended.');break;
   case 'CREST_BUYBACK_SKIPPED':toast.info('The host skipped the unsold crest buyback.');break;
@@ -234,6 +239,10 @@ export const useAuctionStore=create<Store>((set,get)=>({
  crestCommand:async type=>{
   const code=get().roomCode;if(!code)return;
   try{await webSocketService.send({type,payload:{roomCode:code}});}catch(e){bidFail(normalizeError(e).message);throw e;}
+ },
+ skipCrest:async()=>{
+  const code=get().roomCode;if(!code)return;
+  try{await webSocketService.send({type:'SKIP_CREST',payload:{roomCode:code}});}catch(e){bidFail(normalizeError(e).message);throw e;}
  },
  hostCommand:async type=>{
   const code=get().roomCode;if(!code)return;

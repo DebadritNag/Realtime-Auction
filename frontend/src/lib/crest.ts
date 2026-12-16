@@ -1,4 +1,4 @@
-import type { CrestPhase, CrestStatus, RoomStateDTO } from '@/types/backend';
+import type { CrestDecisionStatus, CrestPhase, CrestStatus, RoomStateDTO } from '@/types/backend';
 
 /** Crest prices are integer Lakhs on the wire (100 Lakhs = 1 Cr). The backend validates every bid. */
 export const CREST_BASE_LAKHS = 50;
@@ -33,6 +33,7 @@ export const CREST_PHASE_LABEL: Record<CrestPhase, string> = {
   CREST_COMPLETE: 'CREST AUCTION COMPLETE',
   PLAYER_AUCTION: 'PLAYER AUCTION',
 };
+export const CREST_DECISION_LABEL: Record<CrestDecisionStatus, string> = { PENDING: 'Pending', PURCHASED: 'Purchased', SKIPPED: 'Skipped' };
 export const CREST_STATUS_LABEL: Record<CrestStatus, string> = { AVAILABLE: 'Available', LIVE: 'Live now', SOLD: 'Sold', UNSOLD: 'Unsold' };
 
 export const isCrestPhaseActive = (phase: CrestPhase | undefined): boolean =>
