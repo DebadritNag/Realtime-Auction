@@ -3,6 +3,7 @@
 import React from "react";
 import { CheckCircle2, CircleSlash, Clock3, Gavel, PauseCircle } from "lucide-react";
 import { PlayerAuctionCard } from "@/components/auction/PlayerAuctionCard";
+import { ResultStamp } from "@/components/auction/ResultStamp";
 import { AcquisitionBadge } from "@/components/shared/AcquisitionBadge";
 import { TeamMark } from "@/components/team/TeamCrest";
 import type { Player, Team } from "@/types";
@@ -43,7 +44,10 @@ export function PlayerStage({ player, status, currentBid, highestBidder, soldPri
           </span>
         ) : null}
       </div>
-      <PlayerAuctionCard player={player} variant="auction" />
+      <div className="auction-stamp-host" data-testid="player-card-host">
+        <PlayerAuctionCard player={player} variant="auction" />
+        <ResultStamp playerId={player?.id} />
+      </div>
       {player?.isRetained ? <AcquisitionBadge variant="detail" retained teamName={player.soldToTeamName} costCr={player.soldPrice} className="m-3" /> : null}
     </section>
   );

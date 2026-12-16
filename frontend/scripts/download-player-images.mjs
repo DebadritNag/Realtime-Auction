@@ -64,21 +64,15 @@ try {
 
 // ── 2. Build the player list from all CSV sources ─────────────────────────────
 const poolPlayers = parseCsv(join(ROOT, '..', 'backend', 'data', 'default-pool', 'default-player-pool.csv'));
-const extPlayers  = parseCsv(join(ROOT, '..', 'backend', 'data', 'manager-mode', 'external-players.csv'));
-const heroPlayers = parseCsv(join(ROOT, '..', 'backend', 'data', 'secret-heroes', 'hero-player-data.csv'));
 
 const playerMap = new Map();
-for (const p of [...poolPlayers, ...extPlayers]) {
+for (const p of poolPlayers) {
   const id = (p.player_id || '').trim();
   const name = (p.name || p.short_name || '').trim();
   if (id && name) playerMap.set(id, { player_id: id, name });
 }
-const heroList = heroPlayers
-  .map(h => ({ player_id: null, name: (h.name || '').trim() }))
-  .filter(h => h.name);
-
-const allPlayers = [...playerMap.values(), ...heroList];
-console.log(`\n📋 Total players to image: ${allPlayers.length} (${playerMap.size} with IDs, ${heroList.length} heroes)\n`);
+const allPlayers = [...playerMap.values()];
+console.log(`\n📋 Total players to image: ${allPlayers.length}\n`);
 
 // ── 3. Existing map ───────────────────────────────────────────────────────────
 const MAP_FILE = join(OUT_DIR, 'image-map.json');
@@ -166,10 +160,8 @@ const failedList = [];
 for (let i = 0; i < allPlayers.length; i++) {
   const player = allPlayers[i];
   const { player_id, name } = player;
-  const mapKey = player_id ?? `hero:${name}`;
-  const destFile = player_id
-    ? join(OUT_DIR, `${player_id}.webp`)
-    : join(OUT_DIR, `hero_${name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.webp`);
+  const mapKey = player_id;
+  const destFile = join(OUT_DIR, `${player_id}.webp`);
 
   // Skip only if we have a real downloaded file. A null map entry means "retry".
   if (existsSync(destFile) && imageMap[mapKey]) { skipped++; continue; }

@@ -87,9 +87,9 @@ Frontend (Next.js 16) ↔ Backend (Fastify + WebSocket)
 | `AUCTION_COMPLETED` | Status → COMPLETED | Redirects to /results/[roomCode] after 2 s |
 | `BID_UPDATED` | Fast delta | Updates currentBid, highestBidder, minimumNextBid, endsAt |
 | `BID_REJECTED` | Error notice | Shows bidErrorNotice with backend message |
-| `PLAYER_STARTED` | New player | Updates activePlayer, resets bid state, clears overlays |
-| `PLAYER_SOLD` | Sold overlay | Shows SoldOverlay with winning team and price |
-| `PLAYER_UNSOLD` | Unsold overlay | Shows UnsoldOverlay |
+| `PLAYER_STARTED` | New player | Updates activePlayer, resets bid state, clears the result stamp |
+| `PLAYER_SOLD` | Result stamp | Green SOLD stamp on the player card with winning team and price (once per event, held ~3 s) |
+| `PLAYER_UNSOLD` | Result stamp | Red UNSOLD stamp on the player card (once per event, held ~3 s) |
 | `TIMER_EXTENDED` | Anti-sniping | Updates endsAt, shows AntiSnipingNotice banner |
 | `BUDGET_UPDATED` | Team patch | Updates team budgetSpent/budgetRemaining |
 | `CONNECTED` | (ignored) | Connection acknowledged |

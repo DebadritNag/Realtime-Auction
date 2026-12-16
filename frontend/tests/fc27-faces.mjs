@@ -50,7 +50,6 @@ assert.ok(!getPlayerImageCandidates({ id: 'fc27:1', photoUrl: 'http://x.test/a.p
 // FC26 resolution unchanged.
 assert.deepEqual(getPlayerImageCandidates({ id: '202126' }), ['/images/players/202126.webp', DEFAULT_PLAYER_IMAGE]);
 assert.deepEqual(getPlayerImageCandidates({ id: '202126', photoUrl: 'https://cdn.example/a.png' }), ['/images/players/202126.webp', 'https://cdn.example/a.png', DEFAULT_PLAYER_IMAGE]);
-assert.deepEqual(getPlayerImageCandidates({ id: 'hero-1', name: 'Test Hero', isSecretHero: true }), ['/images/players/hero_test_hero.webp', DEFAULT_PLAYER_IMAGE]);
 
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 console.log(`fc27-faces: ${players.length} FC27 players resolve to their own namespaced face (${fc26Ids.length} share an id with an FC26 face and never use it)`);

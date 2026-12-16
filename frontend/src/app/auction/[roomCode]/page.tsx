@@ -17,8 +17,6 @@ import { AISuggestionPanel } from "@/components/auction/AISuggestionPanel";
 import { HostAuctionControls } from "@/components/auction/HostAuctionControls";
 import { HostConnectionPanel } from "@/components/auction/HostConnectionPanel";
 import { AuctionHistoryModal } from "@/components/auction/AuctionHistoryModal";
-import { SoldOverlay } from "@/components/auction/SoldOverlay";
-import { UnsoldOverlay } from "@/components/auction/UnsoldOverlay";
 import { PoolUpdateNotice } from "@/components/auction/PoolUpdateNotice";
 import { Toaster } from "@/components/ui/Toaster";
 import { AuctionHeader, type AuctionTabId } from "@/components/auction/AuctionHeader";
@@ -73,8 +71,6 @@ export default function LiveAuctionPage({
   const hostResume = useAuctionStore((state) => state.hostResume);
   const hostSkip = useAuctionStore((state) => state.hostSkip);
   const hostEnd = useAuctionStore((state) => state.hostEnd);
-  const dismissSoldOverlay = useAuctionStore((state) => state.dismissSoldOverlay);
-  const dismissUnsoldOverlay = useAuctionStore((state) => state.dismissUnsoldOverlay);
 
   // Exit auction — navigates to the lobby without disconnecting membership.
   // The WebSocket stays open; the lobby page calls initAuction() anyway.
@@ -418,9 +414,7 @@ export default function LiveAuctionPage({
         </div>
       </Drawer>
 
-      {/* 4. OVERLAYS */}
-      <SoldOverlay soldData={soldOverlay} onDismiss={dismissSoldOverlay} />
-      <UnsoldOverlay unsoldData={unsoldOverlay} onDismiss={dismissUnsoldOverlay} />
+      {/* 4. NOTICES (the sold/unsold result is a stamp on the player card) */}
       <PoolUpdateNotice />
 
       {/* 5. TEAM VIEW DRAWER */}

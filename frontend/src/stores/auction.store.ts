@@ -15,6 +15,8 @@ import { FRESH_ANNOUNCEMENT_MS,fromCompletion,fromTurn,loadSeen,saveSeen,trimSee
 export interface ActivityEntry {id:string;kind:'BID'|'SOLD'|'UNSOLD'|'RECALLED'|'SQUAD'|'RETENTION';at:number;teamName?:string;playerName?:string;amountCr?:number;detail?:string}
 export interface SoldOverlayState {active:boolean;player:Player|null;winningTeam:Team|null;price:number}
 export interface UnsoldOverlayState {active:boolean;player:Player|null;recallCount:number;reason?:'UNANIMOUS_SKIP'}
+/** Backend-confirmed result drawn as a stamp on the player card. id = confirming event sequence + player id; each id is shown once. */
+export interface ResultStamp {id:string;kind:'SOLD'|'UNSOLD';playerId:string;team:Team|null;priceCr?:number}
 export interface PoolNotice {batchId:string;count:number;playerIds:string[];at:number}
 interface Store{
  roomCode:string|null;snapshot:RoomStateDTO|null;sequence:number;auctionStatus:string;activePlayer:Player|null;
@@ -22,7 +24,7 @@ interface Store{
  minimumNextBid:number;maximumPermittedBid:number;currentPot:string;teams:Team[];players:Player[];recentBids:Bid[];aiSuggestion:AISuggestion|null;
  /** Only an authoritative room lookup (REST /state 404 ROOM_NOT_FOUND or WS ROOM_NOT_FOUND) may set roomMissing. */
  roomMissing:boolean;syncNotice:string|null;recommendationStatus:RecommendationStatus;
- skipVoteNotice:string|null;soldOverlay:SoldOverlayState;unsoldOverlay:UnsoldOverlayState;bidErrorNotice:string|null;
+ skipVoteNotice:string|null;soldOverlay:SoldOverlayState;unsoldOverlay:UnsoldOverlayState;resultStamp:ResultStamp|null;bidErrorNotice:string|null;
  retentionAnnouncement:RetentionAnnouncement|null;retentionQueue:RetentionAnnouncement[];retentionSeen:string[];activityFeed:ActivityEntry[];
  dismissRetentionAnnouncement:()=>void;
  /** Set only by a server PLAYER_POOL_UPDATED event, once per batch. Never by ROOM_STATE or a local import response. */
@@ -32,6 +34,9 @@ interface Store{
  reconnect:()=>void;clearBidError:()=>void;dismissSoldOverlay:()=>void;dismissUnsoldOverlay:()=>void;
 }
 let unsubscribe:(()=>void)|undefined;let generation=0;
+let stampTimer:ReturnType<typeof setTimeout>|undefined;let lastStampId:string|null=null;
+/** The stamp stays on the card this long; a result event older than STAMP_MAX_AGE_MS (replay, reconnect) is never animated. */
+const STAMP_HOLD_MS=3000,STAMP_MAX_AGE_MS=8000;
 let syncTimer:ReturnType<typeof setTimeout>|undefined;
 const SYNC_RETRY_LIMIT=5;
 let noticeTimer:ReturnType<typeof setTimeout>|undefined;
@@ -46,7 +51,7 @@ const initial={
  roomMissing:false,syncNotice:null as string|null,recommendationStatus:'idle' as RecommendationStatus,
  skipVoteNotice:null,roomCode:null,snapshot:null,sequence:0,auctionStatus:'LOBBY',activePlayer:null,currentBid:0,highestBidder:null,endsAt:null,
  remainingTimeMs:null,serverTimeOffset:0,minimumNextBid:0,maximumPermittedBid:0,currentPot:'',teams:[],players:[],recentBids:[],aiSuggestion:null,
- soldOverlay:{active:false,player:null,winningTeam:null,price:0},unsoldOverlay:{active:false,player:null,recallCount:0},bidErrorNotice:null,
+ soldOverlay:{active:false,player:null,winningTeam:null,price:0},unsoldOverlay:{active:false,player:null,recallCount:0},resultStamp:null as ResultStamp|null,bidErrorNotice:null,
 };
 const retentionText=(d?:string)=>d==='SKIPPED'?'skipped retention':d?.startsWith('RETAINED:')?'retained '+d.slice(9)+' player(s)':d;
 const feedWith=(feed:ActivityEntry[],entry:ActivityEntry)=>feed.some(e=>e.id===entry.id)?feed:[entry,...feed].slice(0,FEED_LIMIT);
@@ -106,6 +111,17 @@ function crestToast(event:ServerEvent,state:Store){
   case 'PLAYER_AUCTION_PHASE_STARTED':toast.success('The player auction is starting.');break;
  }
 }
+/** Stamp a backend-confirmed result once: skips an id already shown and events too old to be a live result (reconnect replays). */
+function showStamp(event:ServerEvent,r:Omit<ResultStamp,'id'>){
+ const id=event.sequence+':'+r.playerId;
+ if(id===lastStampId)return;
+ lastStampId=id;
+ const age=Date.now()+useAuctionStore.getState().serverTimeOffset-event.serverTime;
+ if(age>STAMP_MAX_AGE_MS)return;
+ clearTimeout(stampTimer);
+ useAuctionStore.setState({resultStamp:{id,...r}});
+ stampTimer=setTimeout(()=>{if(useAuctionStore.getState().resultStamp?.id===id)useAuctionStore.setState({resultStamp:null});},STAMP_HOLD_MS);
+}
 export const useAuctionStore=create<Store>((set,get)=>({
  ...initial,
  initAuction:code=>{
@@ -130,7 +146,7 @@ export const useAuctionStore=create<Store>((set,get)=>({
   loadState(0);
   webSocketService.connect(code);
  },
- leaveAuction:()=>{generation++;unsubscribe?.();unsubscribe=undefined;recommendationFetcher.reset();clearTimeout(syncTimer);clearTimeout(noticeTimer);webSocketService.disconnect();seenLoadedKey=null;seenPoolBatches.clear();set(initial);useRoomStore.getState().reset();},
+ leaveAuction:()=>{generation++;unsubscribe?.();unsubscribe=undefined;recommendationFetcher.reset();clearTimeout(syncTimer);clearTimeout(noticeTimer);clearTimeout(stampTimer);lastStampId=null;webSocketService.disconnect();seenLoadedKey=null;seenPoolBatches.clear();set(initial);useRoomStore.getState().reset();},
  dismissPoolNotice:()=>set({poolNotice:null}),
  dismissRetentionAnnouncement:()=>{const s=get();const [next,...rest]=s.retentionQueue;set({retentionAnnouncement:next??null,retentionQueue:rest});},
  handleServerEvent:event=>{
@@ -180,16 +196,19 @@ export const useAuctionStore=create<Store>((set,get)=>({
    if(event.payload.reason==='BID_ACCEPTED'){set({skipVoteNotice:'Skip votes reset after a valid bid.'});toast.info('Skip votes reset after a valid bid.');}
   }else if(event.type==='PLAYER_STARTED'){
    set({skipVoteNotice:null});
-   set({soldOverlay:initial.soldOverlay,unsoldOverlay:initial.unsoldOverlay,bidErrorNotice:null});
+   clearTimeout(stampTimer);
+   set({soldOverlay:initial.soldOverlay,unsoldOverlay:initial.unsoldOverlay,resultStamp:null,bidErrorNotice:null});
   }else if(event.type==='PLAYER_SOLD'){
    const soldPlayer=state.players.find(p=>p.id===event.payload.playerId)??null,soldTeam=state.teams.find(t=>t.id===event.payload.teamId)??null;
    let feed=feedWith(state.activityFeed,{id:event.sequence+'-sold',kind:'SOLD',at:event.serverTime,teamName:soldTeam?.name,playerName:soldPlayer?.name,amountCr:event.payload.priceCr});
    feed=feedWith(feed,{id:event.sequence+'-squad',kind:'SQUAD',at:event.serverTime,teamName:soldTeam?.name,playerName:soldPlayer?.name,detail:'Squad size '+event.payload.teamPlayerCount});
    set({activityFeed:feed,soldOverlay:{active:true,player:soldPlayer,winningTeam:soldTeam,price:event.payload.priceCr}});
+   showStamp(event,{kind:'SOLD',playerId:event.payload.playerId,team:soldTeam,priceCr:event.payload.priceCr});
   }else if(event.type==='PLAYER_UNSOLD'){
    const unsoldPlayer=state.players.find(p=>p.id===event.payload.playerId)??null;
    set({activityFeed:feedWith(state.activityFeed,{id:event.sequence+'-unsold',kind:'UNSOLD',at:event.serverTime,playerName:unsoldPlayer?.name}),
     unsoldOverlay:{active:true,player:unsoldPlayer,recallCount:(state.snapshot?.unsoldPlayers.length??0)+1,reason:event.payload.reason}});
+   showStamp(event,{kind:'UNSOLD',playerId:event.payload.playerId,team:null});
   }else if(event.type==='RETENTION_TEAM_CONFIRMED'){
    offerAnnouncement(fromTurn(event.payload));
    const t=event.payload;
