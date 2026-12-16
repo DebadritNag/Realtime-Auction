@@ -7,6 +7,7 @@ import type { PendingEvent } from '../rooms/room.manager.js';
 import { retentionPhase } from '../retention/retention.service.js';
 import { getRequiredReserve } from '../auction/budget.service.js';
 import { loadCrestManifest } from './crest.catalog.js';
+import { crestDecisionOf, pendingTeams } from './crest.decision.js';
 
 /** Crest phases live inside room.status === 'LOBBY' (like retention) until PLAYER_AUCTION. */
 export const crestEnabled = (room: Room): boolean => room.settings.crestAuction.enabled;
@@ -30,7 +31,8 @@ const ensure = (room: Room): RoomCrestAuction => {
   return room.crestAuction;
 };
 const lotOf = (c: RoomCrestAuction, id: string): CrestLot => c.crests.find(x => x.id === id)!;
-export const eligibleTeams = (room: Room): Team[] => room.teams.filter(t => !t.crestId);
+/** Teams that may bid or join buyback: only those without a final decision. */
+export const eligibleTeams = (room: Room): Team[] => pendingTeams(room);
 export const minimumNextCrestBidLakhs = (c: RoomCrestAuction): number | null =>
   c.active ? (c.active.highestBidderTeamId ? c.active.currentBidLakhs + CREST_INCREMENT_LAKHS : c.active.currentBidLakhs) : null;
 /** Largest crest bid a team may place right now (purse minus the minimum-squad reserve). */
@@ -52,14 +54,14 @@ export function startCrestAuction(room: Room, now: number, events: PendingEvent[
     basePriceLakhs: CREST_BASE_LAKHS, order: i + 1, status: 'AVAILABLE', ownerTeamId: null, finalPriceLakhs: null, buyback: false }));
   for (const team of room.teams) { team.crestId = null; team.crestSpentLakhs = 0; }
   room.crestAuction = { phase: 'CREST_AUCTION', crests: lots, queue: lots.map(l => l.id), active: null, nextCrestAt: null, bids: [], purchases: [],
-    inventoryProcessed: false, buyback: 'NONE', startedAt: now };
+    inventoryProcessed: false, buyback: 'NONE', startedAt: now, decisions: [] };
   events.push({ type: 'CREST_AUCTION_STARTED', payload: { total: lots.length, basePriceLakhs: CREST_BASE_LAKHS } });
   activateNext(room, events, now, transitionDelayMs);
 }
 
 function activateNext(room: Room, events: PendingEvent[], now: number, transitionDelayMs: number): void {
   const c = ensure(room);
-  // Nobody can bid when every team already owns a crest: close the remaining lots without a wait.
+  // Nobody can bid when every team already decided: close the remaining lots without a wait.
   if (c.queue.length && eligibleTeams(room).length === 0) {
     for (const id of c.queue) { const lot = lotOf(c, id); lot.status = 'UNSOLD'; lot.resolvedAt = now; events.push({ type: 'CREST_UNSOLD', payload: { crestId: id } }); }
     c.queue = [];
@@ -76,21 +78,33 @@ function activateNext(room: Room, events: PendingEvent[], now: number, transitio
   void transitionDelayMs;
 }
 
-/** The queue is empty: the initial pass reports inventory processed, the buyback pass completes. */
+/** The queue is empty: the initial pass reports inventory processed, the buyback pass ends the buyback. Completes only when no team is pending. */
 function finishQueue(room: Room, events: PendingEvent[], now: number): void {
   const c = ensure(room);
   c.active = null; c.nextCrestAt = null;
   if (c.phase === 'CREST_BUYBACK') {
-    c.buyback = 'ENDED';
+    c.buyback = 'ENDED'; c.phase = 'CREST_AUCTION';
     events.push({ type: 'CREST_BUYBACK_ENDED', payload: { reason: 'COMPLETED' } });
-    complete(room, events, now);
+    maybeComplete(room, events, now);
     return;
   }
   c.inventoryProcessed = true;
   const unsold = c.crests.filter(l => l.status === 'UNSOLD').length;
   const eligible = eligibleTeams(room).length;
   events.push({ type: 'CREST_INVENTORY_PROCESSED', payload: { unsoldCount: unsold, eligibleTeamCount: eligible } });
-  if (unsold === 0 || eligible === 0) complete(room, events, now);
+  maybeComplete(room, events, now);
+}
+/** Completes the crest phase only when every team has decided; otherwise the room stays in CREST_AUCTION so pending teams can still skip. */
+function maybeComplete(room: Room, events: PendingEvent[], now: number): void {
+  if (pendingTeams(room).length === 0) complete(room, events, now);
+}
+/** After a skip: with nobody left to bid, settle the live lot UNSOLD at once, close the queue and complete. */
+function afterDecisionChange(room: Room, events: PendingEvent[], now: number, delayMs: number): void {
+  const c = ensure(room);
+  if (pendingTeams(room).length > 0) return;
+  if (c.active) resolveActive(room, events, now);
+  if (c.queue.length || !c.inventoryProcessed || c.phase === 'CREST_BUYBACK') activateNext(room, events, now, delayMs);
+  else maybeComplete(room, events, now);
 }
 function complete(room: Room, events: PendingEvent[], now: number): void {
   const c = ensure(room);
@@ -107,7 +121,7 @@ function resolveActive(room: Room, events: PendingEvent[], now: number): void {
   lot.resolvedAt = now;
   if (active.highestBidderTeamId) {
     const team = room.teams.find(t => t.id === active.highestBidderTeamId)!;
-    requireThat(team && !team.crestId && lot.ownerTeamId === null, 'CREST_ALREADY_OWNED', 'Crest or team is already assigned.', 409);
+    requireThat(team && crestDecisionOf(room, team) === 'PENDING' && lot.ownerTeamId === null, 'CREST_ALREADY_OWNED', 'Crest or team is already assigned.', 409);
     requireThat(remainingPurseLakhs(team) >= active.currentBidLakhs, 'INVALID_STATE', 'Winner purse invalid.', 409);
     lot.status = 'SOLD'; lot.ownerTeamId = team.id; lot.finalPriceLakhs = active.currentBidLakhs;
     team.crestId = lot.id; team.crestSpentLakhs = (team.crestSpentLakhs ?? 0) + active.currentBidLakhs;
@@ -138,6 +152,7 @@ export function placeCrestBid(room: Room, team: Team, amountLakhs: number, crest
   requireThat(active.biddingOpen && now < active.endsAt, 'TIMER_EXPIRED', 'Bidding has closed.');
   if (crestId !== undefined) requireThat(crestId === active.crestId, 'STALE_STATE', 'Active crest changed.', 409);
   requireThat(!team.crestId, 'CREST_ALREADY_OWNED', 'Your team already owns a crest.', 409);
+  requireThat(crestDecisionOf(room, team) !== 'SKIPPED', 'CREST_TEAM_SKIPPED', 'Your team skipped the crest auction.', 409);
   requireThat(active.highestBidderTeamId !== team.id, 'ALREADY_HIGHEST_BIDDER', 'You already hold the highest bid.');
   requireThat(Number.isSafeInteger(amountLakhs) && amountLakhs >= CREST_BASE_LAKHS && (amountLakhs - CREST_BASE_LAKHS) % CREST_INCREMENT_LAKHS === 0,
     'INVALID_INCREMENT', 'Crest bids must be 50 Lakhs plus a multiple of 5 Lakhs.', 400, { minimumNextBidLakhs: minimumNextCrestBidLakhs(c) });
@@ -174,7 +189,7 @@ export function skipCrestBuyback(room: Room, now: number, events: PendingEvent[]
   const c = requireBuybackPreconditions(room);
   c.buyback = 'SKIPPED';
   events.push({ type: 'CREST_BUYBACK_SKIPPED', payload: {} });
-  complete(room, events, now);
+  maybeComplete(room, events, now);
 }
 export function endCrestBuyback(room: Room, now: number, events: PendingEvent[]): void {
   const c = ensure(room);
@@ -182,8 +197,39 @@ export function endCrestBuyback(room: Room, now: number, events: PendingEvent[])
   // Honor an accepted high bid on the live lot; everything else stays unsold.
   if (c.active) resolveActive(room, events, now);
   for (const id of c.queue) { const lot = lotOf(c, id); lot.status = 'UNSOLD'; }
-  c.queue = []; c.buyback = 'ENDED';
+  c.queue = []; c.buyback = 'ENDED'; c.phase = 'CREST_AUCTION'; c.nextCrestAt = null;
   events.push({ type: 'CREST_BUYBACK_ENDED', payload: { reason: 'HOST_ENDED' } });
+  maybeComplete(room, events, now);
+}
+/** A pending team declines the crest auction. Idempotent for an already skipped team; no purse change, no crest. */
+export function skipCrest(room: Room, team: Team, now: number, events: PendingEvent[], delayMs: number): void {
+  const c = room.crestAuction;
+  requireThat(room.status === 'LOBBY' && c && crestLive(room), 'CREST_PHASE_INVALID', 'Crests can only be skipped while the crest auction is running.', 409);
+  requireThat(!team.crestId, 'CREST_ALREADY_OWNED', 'Your team already owns a crest.', 409);
+  if (crestDecisionOf(room, team) === 'SKIPPED') return;
+  requireThat(c.active?.highestBidderTeamId !== team.id, 'CREST_SKIP_WHILE_HIGHEST', 'You hold the highest bid on the live crest and cannot skip.', 409);
+  (c.decisions ??= []).push({ id: randomUUID(), teamId: team.id, status: 'SKIPPED', via: 'SKIP', at: now });
+  events.push({ type: 'CREST_TEAM_SKIPPED', payload: { teamId: team.id, via: 'SKIP', pendingCount: pendingTeams(room).length } });
+  afterDecisionChange(room, events, now, delayMs);
+}
+/** Host administrative action: every pending team becomes SKIPPED, unprocessed lots become UNSOLD and the crest phase completes. */
+export function forceCompleteCrest(room: Room, now: number, events: PendingEvent[]): void {
+  const c = room.crestAuction;
+  requireThat(room.status === 'LOBBY' && c && crestLive(room), 'CREST_PHASE_INVALID', 'The crest auction is not running.', 409);
+  requireThat(!c.active, 'CREST_LOT_LIVE', 'Wait for the live crest to settle before force-completing.', 409);
+  const pending = pendingTeams(room);
+  requireThat(pending.length > 0, 'CREST_NOTHING_PENDING', 'Every team has already decided.', 409);
+  const list = (c.decisions ??= []);
+  for (const t of pending) {
+    list.push({ id: randomUUID(), teamId: t.id, status: 'SKIPPED', via: 'FORCE_COMPLETED', at: now });
+    events.push({ type: 'CREST_TEAM_SKIPPED', payload: { teamId: t.id, via: 'FORCE_COMPLETED', pendingCount: pendingTeams(room).length } });
+  }
+  for (const id of c.queue) {
+    const lot = lotOf(c, id);
+    if (lot.status !== 'UNSOLD') { lot.status = 'UNSOLD'; lot.resolvedAt = now; events.push({ type: 'CREST_UNSOLD', payload: { crestId: id } }); }
+  }
+  c.queue = []; c.inventoryProcessed = true;
+  if (c.buyback === 'ACTIVE') { c.buyback = 'ENDED'; c.phase = 'CREST_AUCTION'; events.push({ type: 'CREST_BUYBACK_ENDED', payload: { reason: 'FORCE_COMPLETED' } }); }
   complete(room, events, now);
 }
 /** Validates the host may leave the crest phase; the engine performs the player-auction start in the same mutation. */
@@ -191,6 +237,7 @@ export function assertReadyForPlayerAuction(room: Room): void {
   const c = room.crestAuction;
   requireThat(c && c.phase === 'CREST_COMPLETE' && !c.active && c.buyback !== 'ACTIVE', 'CREST_NOT_COMPLETE',
     'Finish the crest auction and any buyback before continuing.', 409);
+  requireThat(pendingTeams(room).length === 0, 'CREST_DECISIONS_PENDING', 'Every team must buy or skip a crest before continuing.', 409);
 }
 export function markPlayerAuctionPhase(room: Room, now: number, events: PendingEvent[]): void {
   const c = ensure(room);

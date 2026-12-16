@@ -89,7 +89,12 @@ export interface CrestBid { id: string; crestId: string; teamId: string; amountL
 export interface CrestPurchase { id: string; crestId: string; teamId: string; priceLakhs: number; bidCount: number; at: number; via: 'AUCTION' | 'BUYBACK' }
 export interface ActiveCrest { crestId: string; activationId: string; currentBidLakhs: number; highestBidderTeamId: string | null;
   startedAt: number; endsAt: number; biddingOpen: boolean; lastBidAt: number | null; bidCount: number }
+/** Derived per team: PURCHASED (owns a crest), SKIPPED (has a decision record) or PENDING. Only skips are stored. */
+export type CrestDecisionStatus = 'PENDING' | 'PURCHASED' | 'SKIPPED';
+export interface CrestDecisionRecord { id: string; teamId: string; status: 'SKIPPED'; via: 'SKIP' | 'FORCE_COMPLETED'; at: number }
 export interface RoomCrestAuction {
+  /** Skip records. Absent on snapshots created before the skip feature (legacy). */
+  decisions?: CrestDecisionRecord[];
   phase: CrestPhase; crests: CrestLot[]; queue: string[]; active: ActiveCrest | null; nextCrestAt: number | null;
   bids: CrestBid[]; purchases: CrestPurchase[]; inventoryProcessed: boolean; buyback: 'NONE' | 'ACTIVE' | 'ENDED' | 'SKIPPED';
   startedAt?: number; completedAt?: number; playerAuctionAt?: number;
