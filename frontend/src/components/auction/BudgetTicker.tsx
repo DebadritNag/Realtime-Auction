@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { TeamCrest } from "@/components/team/TeamCrest";
 import { Team } from "@/types";
 import { formatCr } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui.store";
@@ -37,7 +38,7 @@ export const BudgetTicker: React.FC<BudgetTickerProps> = ({
                   : "bg-[#151a24] border border-[#242c3d] text-[#cbd5e1] hover:border-[#37435e] hover:bg-[#1e2433]"
               )}
             >
-              <span className="text-sm shrink-0">{team.logo}</span>
+              <TeamCrest team={team} size="xs" />
               <span className="font-bold text-[11px] tracking-wide">
                 {team.shortName}
               </span>

@@ -10,6 +10,7 @@
  */
 
 import React, { useMemo, useState } from "react";
+import { TeamCrest } from "@/components/team/TeamCrest";
 import Link from "next/link";
 import { cn, formatCr, getPositionColor, restoredPriceLabel } from "@/lib/utils";
 import { Drawer } from "@/components/ui/Drawer";
@@ -235,7 +236,7 @@ export const TeamViewDrawer: React.FC<Props> = ({
       title={
         activeTeam ? (
           <div className="flex items-center gap-2.5">
-            <span className="text-2xl leading-none">{activeTeam.logo}</span>
+            <TeamCrest team={activeTeam} size="md" className="!h-9 !w-9" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-black text-[#f8fafc] truncate">{activeTeam.name}</h3>
@@ -272,7 +273,7 @@ export const TeamViewDrawer: React.FC<Props> = ({
                       : "bg-[#0d111a] border-[#1e2a3a] text-[#94a3b8] hover:border-[#2a3a50] hover:text-[#f8fafc]"
                   )}
                 >
-                  <span>{t.logo}</span>
+                  <TeamCrest team={t} size="xs" />
                   <span className="truncate max-w-[80px]">{t.shortName}</span>
                 </button>
               ))}

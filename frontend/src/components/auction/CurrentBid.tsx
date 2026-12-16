@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { TeamCrest } from "@/components/team/TeamCrest";
 import { Team } from "@/types";
 import { formatCr } from "@/lib/utils";
 import { Flame, User } from "lucide-react";
@@ -49,7 +50,7 @@ export const CurrentBid: React.FC<CurrentBidProps> = ({
       <div className="mt-2 pt-2.5 border-t border-[#242c3d]/60 flex items-center justify-center gap-2 text-xs">
         {highestBidder ? (
           <div className="flex items-center gap-2">
-            <span className="text-base">{highestBidder.logo}</span>
+            <TeamCrest team={highestBidder} size="xs" />
             <span className="font-bold text-[#f8fafc]">
               {highestBidder.name}
             </span>

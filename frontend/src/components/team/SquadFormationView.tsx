@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { TeamCrest } from "@/components/team/TeamCrest";
 import { Player, Team } from "@/types";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -118,7 +119,7 @@ export const SquadFormationView: React.FC<SquadFormationViewProps> = ({
       <div className="rounded-3xl bg-[#0e121a] border border-[#242c3d] p-6 sm:p-8 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-4 text-center sm:text-left">
           <div className="w-20 h-20 rounded-2xl bg-[#151a24] border border-[#242c3d] flex items-center justify-center text-4xl shadow-inner">
-            {team.logo}
+            <TeamCrest team={team} size="lg" />
           </div>
           <div>
             <div className="flex items-center gap-2">

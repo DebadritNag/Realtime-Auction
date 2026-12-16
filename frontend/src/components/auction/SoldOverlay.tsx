@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { TeamCrest } from "@/components/team/TeamCrest";
 import { SoldOverlayState } from "@/stores/auction.store";
 import { formatCr } from "@/lib/utils";
 import { Check, Sparkles } from "lucide-react";
@@ -53,7 +54,7 @@ export const SoldOverlay: React.FC<SoldOverlayProps> = ({
             ACQUIRED BY
           </span>
           <div className="flex items-center justify-center gap-2 text-lg font-black text-[#f8fafc]">
-            <span className="text-2xl">{soldData.winningTeam.logo}</span>
+            <TeamCrest team={soldData.winningTeam} size="md" />
             <span>{soldData.winningTeam.name}</span>
           </div>
 

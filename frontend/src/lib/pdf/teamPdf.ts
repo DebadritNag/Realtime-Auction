@@ -8,6 +8,7 @@ import {
   drawStatCard,
   formatCr,
   sanitizeFilename,
+  loadCrestImage,
 } from "./pdfHelpers";
 
 export interface TeamPdfData {
@@ -54,13 +55,19 @@ export async function generateTeamPdf(data: TeamPdfData): Promise<void> {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
   doc.setTextColor(...PDF_COLORS.navyDark);
-  doc.text(team.name || "Unnamed Team", 21, currentY + 7);
+  // Crest auction: the team's purchased crest replaces the Join Team icon (text name when the image cannot load).
+  const crestUrl = team.crestEnabled && team.crest ? new URL(team.crest.imagePath, window.location.origin).toString() : null;
+  const crestPng = crestUrl ? await loadCrestImage(crestUrl) : null;
+  if (crestPng) doc.addImage(crestPng, "PNG", 21, currentY + 3, 14, 14, undefined, "FAST");
+  const textX = crestPng ? 38 : 21;
+  doc.text(team.name || "Unnamed Team", textX, currentY + 7);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(...PDF_COLORS.textMuted);
   const managerName = team.managerUsername || "Not Assigned";
-  doc.text(`Manager: ${managerName}   •   Auction: ${auctionName || "ArenaAuction"}`, 21, currentY + 13);
+  doc.text(`Manager: ${managerName}   •   Auction: ${auctionName || "ArenaAuction"}`, textX, currentY + 13);
+  if (team.crestEnabled && team.crest && !crestPng) doc.text(`Crest: ${team.crest.name}`, textX, currentY + 18);
 
   // Position breakdown pills on the right side of team overview
   const gkCount = team.positions?.gk ?? team.squad.filter((p) => p.position === "GK").length;

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { TeamCrest } from "@/components/team/TeamCrest";
 import { Team } from "@/types";
 import { formatCr } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui.store";
@@ -48,7 +49,7 @@ export const TeamPanel: React.FC<TeamPanelProps> = ({
             >
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2 truncate">
-                  <span className="text-lg">{team.logo}</span>
+                  <TeamCrest team={team} size="sm" />
                   <div className="truncate">
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-xs text-[#f8fafc] group-hover:text-[#00ff87] transition-colors">

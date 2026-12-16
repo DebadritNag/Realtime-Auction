@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { TeamCrest } from "@/components/team/TeamCrest";
 import Link from "next/link";
 import { Team } from "@/types";
 import { formatCr } from "@/lib/utils";
@@ -31,7 +32,7 @@ export const TeamResultCard: React.FC<TeamResultCardProps> = ({
       <div>
         <div className="flex items-center justify-between pb-3 border-b border-[#242c3d]">
           <div className="flex items-center gap-3">
-            <span className="text-3xl">{team.logo}</span>
+            <TeamCrest team={team} size="md" />
             <div>
               <div className="flex items-center gap-1.5">
                 <h3 className="text-base font-bold text-[#f8fafc]">{team.name}</h3>

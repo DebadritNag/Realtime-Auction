@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { TeamCrest } from "@/components/team/TeamCrest";
 import Link from "next/link";
 import { Team } from "@/types";
 import { Drawer } from "@/components/ui/Drawer";
@@ -35,7 +36,7 @@ export const TeamQuickView: React.FC<TeamQuickViewProps> = ({
       position="right"
       title={
         <div className="flex items-center gap-2.5">
-          <span className="text-2xl">{team.logo}</span>
+          <TeamCrest team={team} size="md" className="!h-9 !w-9" />
           <div>
             <h3 className="text-base font-black text-[#f8fafc]">{team.name}</h3>
             <p className="text-[11px] text-[#64748b]">

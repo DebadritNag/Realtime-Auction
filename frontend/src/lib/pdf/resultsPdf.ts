@@ -177,7 +177,7 @@ export async function generateResultsPdf(data: ResultsPdfData): Promise<void> {
       const topSigningText = topSigning ? `${topSigning.name} (${formatCr(topSigning.soldPrice)})` : "-";
 
       return [
-        team.name,
+        team.crestEnabled && team.crest ? `${team.name}\nCrest: ${team.crest.name}` : team.name,
         team.managerUsername || "Not Assigned",
         squad.length.toString(),
         formatCr(team.budgetTotal),

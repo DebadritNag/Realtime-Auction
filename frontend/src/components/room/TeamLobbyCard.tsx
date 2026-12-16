@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { TeamCrest } from "@/components/team/TeamCrest";
 import { Team } from "@/types";
 import { formatCr } from "@/lib/utils";
 import { Wifi, WifiOff, Loader, Trash2 } from "lucide-react";
@@ -27,7 +28,7 @@ export const TeamLobbyCard: React.FC<TeamLobbyCardProps> = ({
       <div className="flex items-center gap-3.5 truncate">
         {/* Team Crest Icon */}
         <div className="w-12 h-12 rounded-xl bg-[#151a24] border border-[#242c3d] flex items-center justify-center text-2xl shrink-0 shadow-inner">
-          {team.logo}
+          <TeamCrest team={team} size="md" />
         </div>
 
         <div className="truncate">

@@ -156,3 +156,41 @@ export function drawStatCard(
   doc.setTextColor(...highlightColor);
   doc.text(value, x + 4, y + 13);
 }
+
+const crestCache = new Map<string, string | null>();
+/** Rasterizes a crest image (SVG/PNG) to a PNG data URL for jsPDF. Resolves null on any failure so callers fall back to text. */
+export function loadCrestImage(url: string): Promise<string | null> {
+  if (typeof document === "undefined") return Promise.resolve(null);
+  const hit = crestCache.get(url);
+  if (hit !== undefined) return Promise.resolve(hit);
+  return new Promise((resolve) => {
+    const img = new Image();
+    let done = false;
+    const finish = (value: string | null) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      crestCache.set(url, value);
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), 2000);
+    img.crossOrigin = "anonymous";
+    img.onerror = () => finish(null);
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return finish(null);
+        const w = img.naturalWidth || 256, h = img.naturalHeight || 256;
+        const scale = Math.min(256 / w, 256 / h);
+        ctx.drawImage(img, (256 - w * scale) / 2, (256 - h * scale) / 2, w * scale, h * scale);
+        finish(canvas.toDataURL("image/png"));
+      } catch {
+        finish(null);
+      }
+    };
+    img.src = url;
+  });
+}
