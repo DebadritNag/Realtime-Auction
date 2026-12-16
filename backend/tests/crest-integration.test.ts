@@ -6,8 +6,6 @@ import { StaticTokenAuthService } from '../src/modules/auth-context/auth.service
 import type { ServerEvent } from '../src/domain/types.js';
 import { MemoryFc26Catalog } from '../src/modules/fc26/fc26.catalog.js';
 import { resolveFc26Config } from '../src/modules/fc26/fc26.config.js';
-import { ManagerModeService } from '../src/modules/manager-mode/manager.service.js';
-import { MemoryManagerRepository } from '../src/modules/manager-mode/manager.repository.js';
 import { buildArchiveRows } from '../src/modules/archive/completed-auction-archive.js';
 import { DeterministicRecommendationService } from '../src/modules/recommendations/recommendation.service.js';
 import { calculateResults } from '../src/modules/results/result.service.js';
@@ -41,7 +39,7 @@ describe('crest auction with retention', () => {
     expect(host).toMatchObject({ initialPurseCr: 100, playerSpentCr: 15, crestSpentCr: 1, remainingBudgetCr: 84, playersOwned: 1, retainedCount: 1 });
   });
 });
-describe('crest rooms: results, recommendations, archive, Manager Mode', () => {
+describe('crest rooms: results, recommendations, archive', () => {
   async function finished() {
     const f = await crestFixture();
     await f.start();
@@ -74,23 +72,13 @@ describe('crest rooms: results, recommendations, archive, Manager Mode', () => {
     expect(a.suggestedCeilingCr).toBeLessThanOrEqual(b.suggestedCeilingCr);
     expect(a.recommendedMaxCr).toBeLessThanOrEqual(98.5);
   });
-  it('archive rows are unaffected and Manager Mode carries the crest-adjusted purse', async () => {
+  it('archive rows are unaffected by the crest purchase', async () => {
     const f = await finished();
     await f.command('PLACE_BID', 'alice', { amountCr: 10 });
     await f.expire();
     await f.command('END_AUCTION');
     const room = await f.state();
     expect(buildArchiveRows(room, new Map(room.players.map(p => [p.id, p.id])))).toHaveLength(room.players.length);
-    const csv = 'player_id,name,overall,position\n' + Array.from({ length: 50 }, (_, i) => `external${i},External ${i},82,CB`).join('\n');
-    const service = new ManagerModeService(new MemoryManagerRepository(), async () => room);
-    const state = await service.create(room.id, 'host', { addUnusedAuctionPurse: true, name: 'League', csv });
-    const alice = state.teams.find(t => t.name === 'Alice FC')!;
-    // 1.20 Cr crest rounds up to 3 units; 20 units for the player; 200 start.
-    expect(alice).toMatchObject({ auctionSpentUnits: 23, auctionRemainingUnits: 177 });
-    expect(alice.transferBudgetUnits).toBe(200 + 177);
-    const bob = state.teams.find(t => t.name === 'Bob FC')!;
-    expect(bob).toMatchObject({ auctionSpentUnits: 0, auctionRemainingUnits: 200 });
-    expect(state.players.filter(p => p.currentTeamId)).toHaveLength(1);
   });
 });
 describe('crest websocket delivery', () => {

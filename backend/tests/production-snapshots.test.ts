@@ -9,8 +9,6 @@ import { CatalogPlayerRepository, demoPlayers } from '../src/modules/players/pla
 import { MemoryRoomRepository } from '../src/repositories/memory.js';
 import { ValidatingHydrator } from '../src/modules/rooms/room.manager.js';
 import { archiveCompletedAuction } from '../src/modules/archive/completed-auction-archive.js';
-import { ManagerModeService } from '../src/modules/manager-mode/manager.service.js';
-import { PostgresManagerRepository } from '../src/modules/manager-mode/postgres-manager.repository.js';
 import { DomainError } from '../src/domain/errors.js';
 // Anonymized copies of real public.live_room_snapshots states: the LOBBY room shown in "Continue Auction"
 // and the three COMPLETED FC26 rooms (BNEQPS with retention, CEJZHY, RY2GHP; bids and receipts trimmed, everything else as stored).
@@ -64,7 +62,7 @@ describe('real live room snapshots', () => {
     expect(lines.join('\n')).not.toContain('abc.def');
   });
 });
-/** Postgres double for the completion archive and Manager Mode creation. football_players mirrors production:
+/** Postgres double for the completion archive. football_players mirrors production:
  * every FC26 row carries fc26_player_id (external_id null) and many FC24 default-pool rows reuse the same id as external_id. */
 function productionLikeDb(room: Room) {
   const fc26Uuid = (id: string) => '10000000-0000-4000-a000-' + id.padStart(12, '0');
@@ -72,7 +70,6 @@ function productionLikeDb(room: Room) {
   const fc26ByUuid = new Map(room.players.map(p => [fc26Uuid(p.id), p.id]));
   const archivedPool: { id: string; player_id: string }[] = [];
   let archived = false;
-  let tournamentPlayers: { source_player_id: string | null; source_auction_player_id: string | null; source: string }[] = [];
   const tx = ((first: unknown, ...v: unknown[]) => {
     if (!Array.isArray(first) || !('raw' in (first as object))) return { rows: first };
     const text = (first as unknown as string[]).join('?').replace(/\s+/g, ' ').trim();
@@ -82,34 +79,22 @@ function productionLikeDb(room: Room) {
       return Promise.resolve(room.players.flatMap(p => [{ id: fc26Uuid(p.id), external_id: null, fc26_player_id: p.id }, { id: fc24Uuid(p.id), external_id: p.id, fc26_player_id: null }]));
     if (text.startsWith('insert into public.auction_pool')) archivedPool.push(...(rows as { id: string; player_id: string }[]));
     if (text.startsWith('insert into public.auction_runtime_snapshots')) archived = true;
-    if (text.startsWith('select id from public.manager_tournaments')) return Promise.resolve([]);
     if (text.startsWith('select host_user_id,status from public.auction_rooms')) return Promise.resolve(archived ? [{ host_user_id: room.hostUserId, status: 'COMPLETED' }] : []);
     if (text.startsWith('select ap.id, ap.player_id, fp.external_id'))
       return Promise.resolve(archivedPool.map(r => ({ id: r.id, player_id: r.player_id, external_id: null, fc26_player_id: fc26ByUuid.get(r.player_id) ?? null })));
-    if (text.startsWith('insert into public.manager_tournament_players')) {
-      tournamentPlayers = rows as typeof tournamentPlayers;
-      // Mapping succeeded; stop before the remaining tournament tables, which this double does not model.
-      return Promise.reject(new DomainError('TEST_STOP', 'stop', 418));
-    }
     return Promise.resolve([]);
   }) as unknown as Sql & { json: (x: unknown) => unknown };
   tx.json = (x: unknown) => x;
   const db = Object.assign(tx, { begin: async (fn: (t: unknown) => Promise<unknown>) => fn(tx) }) as unknown as Sql;
-  return { db, fc26Uuid, archivedPool, players: () => tournamentPlayers };
+  return { db, fc26Uuid, archivedPool };
 }
-describe('Manager Mode from a completed FC26 room', () => {
+describe('completed FC26 room archive', () => {
   it.each(completedRooms.map(r => [r.code, r] as const))('maps every archived FC26 auction player to its FC26 pool row (%s)', async (_code, source) => {
-    const { db, fc26Uuid, archivedPool, players } = productionLikeDb(source);
+    const { db, fc26Uuid, archivedPool } = productionLikeDb(source);
     const room = new ValidatingHydrator().hydrate(structuredClone(source));
-    const service = new ManagerModeService(new PostgresManagerRepository(db), async id => (id === room.id ? structuredClone(room) : null), undefined,
-      async (_id, user) => archiveCompletedAuction(db, structuredClone(room), user));
-    // Before the fix this failed with INVALID_REFERENCE: FC26 ids were matched against football_players.id and external_id only.
-    await expect(service.create(room.id, room.hostUserId, { name: 'Production League' })).rejects.toMatchObject({ code: 'TEST_STOP' });
+    // FC26 ids must be matched through football_players.fc26_player_id, not only id and external_id.
+    await archiveCompletedAuction(db, structuredClone(room), room.hostUserId);
     expect(archivedPool).toHaveLength(room.players.length);
     expect(new Set(archivedPool.map(r => r.player_id))).toEqual(new Set(room.players.map(p => fc26Uuid(p.id))));
-    const auctionPlayers = players().filter(p => p.source !== 'EXTERNAL_POOL');
-    expect(auctionPlayers).toHaveLength(room.players.length);
-    const poolIds = new Set(archivedPool.map(r => r.id));
-    expect(auctionPlayers.every(p => p.source_player_id?.startsWith('10000000') && poolIds.has(p.source_auction_player_id!))).toBe(true);
   });
 });

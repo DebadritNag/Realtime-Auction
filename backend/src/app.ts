@@ -1,7 +1,3 @@
-import type {NegotiationDialogueProvider} from './modules/manager-mode/negotiation/dialogue.provider.js';
-import { ManagerModeService } from './modules/manager-mode/manager.service.js';
-import { registerManagerRoutes } from './modules/manager-mode/manager.routes.js';
-import { UnavailableManagerRepository, type ManagerTournamentRepository, type ManagerIdentityRepository } from './modules/manager-mode/manager.repository.js';
 import Fastify, { type FastifyRequest } from 'fastify';
 import { redactSecrets } from './utils/redact.js';
 import { registerPlayerRoutes } from './modules/players/player.routes.js';
@@ -31,9 +27,6 @@ import { registerPoolImportRoutes } from './modules/auction/pool-import/pool-imp
 import { hasRetentionEvents, type RetentionLedger } from './modules/retention/retention.ledger.js';
 
 export interface AppOptions {
-  negotiationDialogue?: NegotiationDialogueProvider;
-  managerAuctionSource?: (id:string)=>Promise<import('./domain/types.js').Room|null>; managerPrepareAuction?: (id:string,user:string)=>Promise<void>;
-  managerRepository?: ManagerTournamentRepository; managerIdentities?: ManagerIdentityRepository;
   database?: Sql; authService: AuthService; repository?: RoomRepository; playerRepository?: PlayerRepository;
   recommendationService?: AuctionRecommendationService; origins?: string[]; fc26?: Fc26Catalog; fc27?: Fc27Catalog; retentionLedger?: RetentionLedger;
   clock?: Clock; timersEnabled?: boolean; logger?: boolean; logLevel?: string; logStream?: { write(message: string): void }; trustProxyHops?: number; presenceStore?: PresenceStore;
@@ -56,7 +49,6 @@ export async function buildApp(options: AppOptions) {
     handleProtocols: (protocols: Set<string>) => protocols.has('auction.v1') ? 'auction.v1' : false } });
   const clock = options.clock ?? systemClock;
   const auctionRepository = options.repository ?? new MemoryRoomRepository();
-  const managerMode = new ManagerModeService(options.managerRepository ?? new UnavailableManagerRepository(), options.managerAuctionSource ?? (async id => (await auctionRepository.listRecoverable()).find(r => r.id === id) ?? null), options.managerIdentities, options.managerPrepareAuction, options.negotiationDialogue,app.log);
   const manager = new RoomManager(auctionRepository,
     options.playerRepository ?? await CatalogPlayerRepository.fromDefaultPool(), clock, undefined, undefined, options.fc26, options.fc27);
   const engine = new AuctionEngine(manager);
@@ -70,7 +62,7 @@ export async function buildApp(options: AppOptions) {
     // FC27 players have no football_players row to join, so FC27 rooms skip the ledger (the room snapshot is authoritative).
     if (options.retentionLedger && room.settings.playerPoolSource !== 'FC27' && hasRetentionEvents(events)) void options.retentionLedger.sync(room).catch(() => undefined);
   });
-  const hub = new RealtimeHub(manager, engine, app.log, managerMode, options.presenceStore);
+  const hub = new RealtimeHub(manager, engine, app.log, options.presenceStore);
   const recovered = await manager.recover();
   if (options.retentionLedger) for (const room of recovered) if (room.retention && room.settings.playerPoolSource !== 'FC27') void options.retentionLedger.sync(room).catch(() => undefined);
   if (options.timersEnabled !== false) for (const room of recovered) timers.schedule(room);
@@ -125,7 +117,6 @@ export async function buildApp(options: AppOptions) {
       message: status < 500 ? 'Request rejected.' : 'Unable to process request.' }, requestId: request.id });
   });
   app.get('/api/health', async () => ({ status: 'ok', serverTime: clock.now() }));
-  registerManagerRoutes(app, managerMode);
   registerProfileRoutes(app, manager, options.database);
   registerPlayerRoutes(app, manager.players, manager.fc26, manager.fc27);
   registerFc26Routes(app, manager.fc26, manager, manager.fc27);
@@ -134,5 +125,5 @@ export async function buildApp(options: AppOptions) {
   registerRoomRoutes(app, manager, options.recommendationService ?? new DeterministicRecommendationService(), hub);
   app.get('/ws', { websocket: true }, (socket, request) => hub.attach(socket, request.auth));
   app.addHook('onClose', async () => { hub.close(); timers.close(); unsubscribe(); });
-  return { app, managerMode, manager, engine, timers, hub };
+  return { app, manager, engine, timers, hub };
 }

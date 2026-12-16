@@ -13,7 +13,6 @@ import { AuctionEngine } from '../src/modules/auction/auction.engine.js';
 import { TimerService } from '../src/modules/auction/timer.service.js';
 import { CatalogPlayerRepository, demoPlayers } from '../src/modules/players/player.service.js';
 import { archiveCompletedAuction } from '../src/modules/archive/completed-auction-archive.js';
-import { loadManagerAuction } from '../src/modules/manager-mode/auction-snapshot.repository.js';
 import { readEnvironment } from '../src/config/env.js';
 import { FakeLiveSql } from './helpers-pg-double.js';
 import { fixture } from './helpers.js';
@@ -149,7 +148,7 @@ describe('completion archive with the live repository', () => {
     await f.command('END_AUCTION');
     return { sql, repo, f, room: await f.state() };
   }
-  it('archives once, touches no other live table, and Manager Mode loads new and old rooms', async () => {
+  it('archives once, and touches no other live table', async () => {
     const { sql, repo, f, room } = await completed();
     expect(room.status).toBe('COMPLETED');
     const { db, inserts } = recordingDb();
@@ -159,17 +158,6 @@ describe('completion archive with the live repository', () => {
     expect(inserts.filter(t => t === 'public.auction_pool')).toHaveLength(1);
     expect([...sql.tables]).toEqual(['public.live_room_snapshots']);
     expect(sql.rows.size).toBe(1);
-    expect((await loadManagerAuction(null, repo, room.id))?.code).toBe(f.room.code);
-    expect(await loadManagerAuction(null, repo, 'old-room-id')).toBeNull();
-    // Old completed rooms are absent from the live table and fall back to the archive reader.
-    const archiveRead = vi.fn(async () => []);
-    const oldDb = Object.assign(archiveRead, { begin: vi.fn() }) as unknown as Sql;
-    await expect(loadManagerAuction(oldDb, repo, 'old-room-id')).resolves.toBeNull();
-    expect(archiveRead).toHaveBeenCalled();
-  });
-  it('still resolves legacy {listRecoverable} sources', async () => {
-    const { room } = await completed();
-    expect(await loadManagerAuction(null, { listRecoverable: async () => [room] }, room.id)).toBe(room);
   });
 });
 
