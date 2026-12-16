@@ -1,4 +1,5 @@
 import postgres,{type Sql,type TransactionSql} from 'postgres';
+import { archiveRemainingUnits, archiveSpentUnits } from '../domain/purse.js';
 import {createHash} from 'node:crypto';
 import type {Room,Player} from '../domain/types.js';
 import type {RoomRepository,PlayerRepository} from './interfaces.js';
@@ -48,7 +49,7 @@ export class PostgresRoomRepository implements RoomRepository{
   for(const team of room.teams){
    const member={id:team.id,room_id:room.id,user_id:team.userId,team_name:team.name,team_logo_url:team.logoUrl??null,
     role:team.userId===room.hostUserId?'HOST':'PLAYER',status:'JOINED',starting_budget_units:team.startingBudgetUnits,
-    spent_units:team.spentUnits,remaining_budget_units:team.startingBudgetUnits-team.spentUnits,players_owned:team.playerIds.length};
+    spent_units:archiveSpentUnits(team),remaining_budget_units:archiveRemainingUnits(team),players_owned:team.playerIds.length};
    if(!existing.has(team.id))await tx`insert into public.room_members ${tx(member)}`;
    else await tx`update public.room_members set ${tx(member)} where id=${team.id}`;
   }

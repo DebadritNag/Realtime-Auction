@@ -6,6 +6,7 @@ import { toCr } from '../../domain/money.js';
 import { createRoomSchema, joinSchema, roomCodeSchema, settingsShape } from '../../schemas/settings.js';
 import type { RoomManager } from './room.manager.js';
 import { RoomService, requireMember } from './room.service.js';
+import { crestPreview } from '../crest/crest.catalog.js';
 import { roomState } from './room-state.js';
 import { roomDetails, roomSummary } from './room-summary.js';
 import { publicPlayer, publicTeam } from '../teams/team.service.js';
@@ -51,6 +52,8 @@ export function registerRoomRoutes(app: FastifyInstance, manager: RoomManager, r
     return reply.code(201).send({ roomId: room.id, roomCode: room.code, settings: room.settings,
       host: { userId: room.hostUserId, teamId: room.teams[0]!.id }, team: publicTeam(room.teams[0]!, room.settings) });
   });
+  // Editable crest inventory for the setup/lobby preview (the first count entries are what a started room freezes).
+  app.get('/api/crests/manifest', async () => crestPreview(15));
   app.get('/api/rooms/:code', async request => {
     const room = await manager.loadRoom(params.parse(request.params).code);
     // Authenticated preview permits prospective joiners, but does not disclose budgets or history.
@@ -62,7 +65,7 @@ export function registerRoomRoutes(app: FastifyInstance, manager: RoomManager, r
     const body = joinSchema.parse(request.body);
     const team = await service.join(code, request.auth.userId, body, request.auth.username);
     const room = await manager.loadRoom(code);
-    return { roomId: room.id, roomCode: code, team: publicTeam(team, room.settings, room.retention), sequence: room.sequence };
+    return { roomId: room.id, roomCode: code, team: publicTeam(team, room.settings, room.retention, room.crestAuction), sequence: room.sequence };
   });
   app.post('/api/rooms/:code/leave', async (request, reply) => {
     z.object({}).strict().parse(request.body ?? {});
@@ -86,7 +89,7 @@ export function registerRoomRoutes(app: FastifyInstance, manager: RoomManager, r
     requireMember(room, request.auth.userId);
     const team = room.teams.find(t => t.id === input.teamId);
     requireThat(team, 'TEAM_NOT_FOUND', 'Team does not exist.', 404);
-    return { ...publicTeam(team, room.settings, room.retention), players: room.players.filter(p => team.playerIds.includes(p.id)).map(p => {
+    return { ...publicTeam(team, room.settings, room.retention, room.crestAuction), players: room.players.filter(p => team.playerIds.includes(p.id)).map(p => {
       const purchase = room.purchases.find(x => x.playerId === p.id && x.teamId === team.id);
       return { ...publicPlayer(p), acquisitionType: purchase?.acquisitionType ?? 'AUCTION', isRetained: purchase?.isRetained ?? false,
         acquiredByTeamId: team.id, acquisitionPriceCr: purchase && !purchase.restoredFromSnapshot ? toCr(purchase.priceUnits) : null,

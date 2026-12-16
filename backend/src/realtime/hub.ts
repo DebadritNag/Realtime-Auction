@@ -197,7 +197,7 @@ export class RealtimeHub {
         } catch (error) {
           const known = error instanceof DomainError;
           const validation = error instanceof ZodError || error instanceof SyntaxError;
-          this.send(connection, this.envelope(command?.type === 'PLACE_BID' ? 'BID_REJECTED' : 'ERROR', {
+          this.send(connection, this.envelope(command?.type === 'PLACE_BID' || command?.type === 'PLACE_CREST_BID' ? 'BID_REJECTED' : 'ERROR', {
             reason: known ? error.code : validation ? 'INVALID_MESSAGE' : 'INTERNAL_ERROR',
             message: known ? error.message : validation ? 'Malformed or invalid command.' : 'Unable to process command.',
             ...(known ? error.details : {}),
@@ -231,7 +231,7 @@ export class RealtimeHub {
     const result = await this.engine.execute(code, connection.auth.userId, commandSchema.parse(command));
     this.logger.info({ roomCode: code, userId: connection.auth.userId, eventType: command.type,
       requestId: command.requestId, sequence: result.sequence,
-      ...(command.type === 'PLACE_BID' ? { amountCr: command.payload.amountCr } : {}) }, 'Auction command accepted');
+      ...(command.type === 'PLACE_BID' ? { amountCr: command.payload.amountCr } : {}), ...(command.type === 'PLACE_CREST_BID' ? { amountLakhs: command.payload.amountLakhs } : {}) }, 'Auction command accepted');
     this.send(connection, { ...this.envelope('COMMAND_ACK', result, command.requestId), sequence: result.sequence });
     if (result.duplicate) this.sendState(connection, await this.manager.loadRoom(code), command.requestId);
   }

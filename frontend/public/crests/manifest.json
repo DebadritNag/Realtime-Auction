@@ -1,0 +1,111 @@
+{
+    "version":  1,
+    "label":  "Custom placeholder crests (not real club logos)",
+    "crests":  [
+                   {
+                       "id":  "crest-01",
+                       "name":  "Northgate",
+                       "image":  "/crests/crest-01.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-02",
+                       "name":  "Riverside",
+                       "image":  "/crests/crest-02.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-03",
+                       "name":  "Harbour",
+                       "image":  "/crests/crest-03.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-04",
+                       "name":  "Ironwood",
+                       "image":  "/crests/crest-04.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-05",
+                       "name":  "Summit",
+                       "image":  "/crests/crest-05.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-06",
+                       "name":  "Meadow",
+                       "image":  "/crests/crest-06.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-07",
+                       "name":  "Foxglen",
+                       "image":  "/crests/crest-07.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-08",
+                       "name":  "Stonebridge",
+                       "image":  "/crests/crest-08.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-09",
+                       "name":  "Redcliff",
+                       "image":  "/crests/crest-09.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-10",
+                       "name":  "Bluewater",
+                       "image":  "/crests/crest-10.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-11",
+                       "name":  "Goldcrest",
+                       "image":  "/crests/crest-11.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-12",
+                       "name":  "Silverleaf",
+                       "image":  "/crests/crest-12.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-13",
+                       "name":  "Highmoor",
+                       "image":  "/crests/crest-13.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-14",
+                       "name":  "Oakridge",
+                       "image":  "/crests/crest-14.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   },
+                   {
+                       "id":  "crest-15",
+                       "name":  "Westvale",
+                       "image":  "/crests/crest-15.svg",
+                       "placeholder":  true,
+                       "source":  "custom-placeholder"
+                   }
+               ]
+}

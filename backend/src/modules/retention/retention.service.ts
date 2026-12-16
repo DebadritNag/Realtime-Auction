@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { LAKHS_PER_UNIT, remainingPurseLakhs } from '../../domain/purse.js';
 import type { Player, Room, RoomRetention, RetentionDraft, RetentionPhase, RetentionPick, RetentionSnapshot, RetentionTurn, Team } from '../../domain/types.js';
 import { requireThat } from '../../domain/errors.js';
 import { toCr } from '../../domain/money.js';
@@ -19,7 +20,7 @@ export const confirmedSpendUnits = (room: Room, teamId: string): number => confi
 export const pendingSpendUnits = (room: Pick<Room, 'retention'>, teamId: string): number => room.retention?.phase === 'FINALIZED' ? 0
   : (room.retention?.picks ?? []).filter(p => p.teamId === teamId).reduce((sum, p) => sum + p.priceUnits, 0);
 /** Purse after confirmed retentions, before the viewer's own unconfirmed selection. */
-export const purseAfterConfirmedUnits = (room: Room, team: Team): number => team.startingBudgetUnits - team.spentUnits - pendingSpendUnits(room, team.id);
+export const purseAfterConfirmedUnits = (room: Room, team: Team): number => remainingPurseLakhs(team, pendingSpendUnits(room, team.id)) / LAKHS_PER_UNIT;
 
 const ensure = (room: Room): RoomRetention => (room.retention ??= { phase: 'NOT_STARTED', picks: [], drafts: [], turns: [] });
 const turnsOf = (r: RoomRetention): RetentionTurn[] => (r.turns ??= []);

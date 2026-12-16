@@ -9,10 +9,12 @@ export class TimerService {
   schedule(room: Room): void {
     if (this.stopped) return;
     this.clear(room.code);
-    if (room.status !== 'RUNNING') return;
-    const due = room.active?.endsAt ?? room.nextPlayerAt;
+    const crest = room.crestAuction;
+    const crestLive = room.status === 'LOBBY' && !!crest && (crest.phase === 'CREST_AUCTION' || crest.phase === 'CREST_BUYBACK');
+    if (room.status !== 'RUNNING' && !crestLive) return;
+    const due = crestLive ? (crest!.active?.endsAt ?? crest!.nextCrestAt) : (room.active?.endsAt ?? room.nextPlayerAt);
     if (due === null) return;
-    const activationId = room.active?.activationId ?? null;
+    const activationId = (crestLive ? crest!.active?.activationId : room.active?.activationId) ?? null;
     const attempt = async () => {
       this.timers.delete(room.code);
       try { await this.onDue(room.code, activationId); }

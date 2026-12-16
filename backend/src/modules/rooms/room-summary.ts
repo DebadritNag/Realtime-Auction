@@ -1,11 +1,12 @@
 import type { Room } from '../../domain/types.js';
 import { toCr } from '../../domain/money.js';
 import { publicTeam } from '../teams/team.service.js';
+import { crestPhaseActive } from '../crest/crest.service.js';
 import { retentionPhase } from '../retention/retention.service.js';
 import { isUnclaimed } from '../../domain/legacy-restore.js';
 
 export type OngoingStatus = 'NOT_STARTED' | 'WAITING_FOR_TEAMS' | 'RETENTION_IN_PROGRESS' | 'READY_TO_START'
-  | 'LIVE_AUCTION' | 'PAUSED' | 'COMPLETED' | 'CANCELLED';
+  | 'LIVE_AUCTION' | 'PAUSED' | 'COMPLETED' | 'CANCELLED' | 'CREST_AUCTION';
 
 /** Server-side status mapping; the client never derives it. */
 export function ongoingStatus(room: Room): OngoingStatus {
@@ -13,6 +14,7 @@ export function ongoingStatus(room: Room): OngoingStatus {
   if (room.status === 'COMPLETED') return 'COMPLETED';
   if (room.status === 'PAUSED') return 'PAUSED';
   if (room.status === 'STARTING' || room.status === 'RUNNING') return 'LIVE_AUCTION';
+  if (crestPhaseActive(room)) return 'CREST_AUCTION';
   const phase = retentionPhase(room);
   if (phase === 'TEAM_SELECTING' || phase === 'ALL_TEAMS_COMPLETED') return 'RETENTION_IN_PROGRESS';
   const enough = room.teams.length >= room.settings.minimumParticipants;
@@ -26,6 +28,7 @@ export function resumePath(room: Room): string {
   const code = room.code;
   if (room.status === 'COMPLETED' || room.status === 'CLOSED') return `/results/${code}`;
   if (room.status === 'LOBBY') {
+    if (crestPhaseActive(room)) return `/room/${code}/crest`;
     const phase = retentionPhase(room);
     return phase === 'TEAM_SELECTING' || phase === 'ALL_TEAMS_COMPLETED' ? `/room/${code}/retention` : `/room/${code}`;
   }
@@ -60,6 +63,9 @@ export function roomSummary(room: Room, userId: string, now: number) {
     ongoingStatus: status, rawStatus: room.status, playerPoolSource: room.settings.playerPoolSource ?? 'DEFAULT',
     retention: phase === 'OFF' ? null : { phase, activeTeamName: activeTeam?.name ?? null,
       completed: room.retention?.turns?.length ?? 0, total: order.length },
+    crest: room.crestAuction && room.settings.crestAuction.enabled ? { phase: room.crestAuction.phase,
+      activeCrestName: room.crestAuction.crests.find(l => l.id === room.crestAuction!.active?.crestId)?.name ?? null,
+      soldCount: room.crestAuction.crests.filter(l => l.status === 'SOLD').length, total: room.crestAuction.crests.length } : null,
     teamCount: room.teams.length, capacity: room.settings.numberOfTeams,
     role: { isHost: room.hostUserId === userId, teamId: team?.id ?? null, teamName: team?.name ?? null },
     round: player?.round ?? null, category: player?.potId ?? null,
@@ -82,7 +88,7 @@ export function roomDetails(room: Room, userId: string, now: number, presence: R
   return {
     ...roomSummary(room, userId, now),
     teams: room.teams.map(t => {
-      const pub = publicTeam(t, room.settings, room.retention);
+      const pub = publicTeam(t, room.settings, room.retention, room.crestAuction);
       return { id: t.id, name: t.name, managerUsername: t.managerUsername ?? '', isHost: t.userId === room.hostUserId,
         remainingBudgetCr: pub.remainingBudgetCr, playersOwned: pub.playersOwned, retainedCount: pub.retainedCount,
         connected: presence[t.userId]?.connected ?? false,

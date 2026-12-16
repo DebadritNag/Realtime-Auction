@@ -4,6 +4,7 @@ import { requireThat } from '../../domain/errors.js';
 import { toUnits } from '../../domain/money.js';
 import { parseSettings, type RoomSettings } from '../../schemas/settings.js';
 import type { RoomManager } from './room.manager.js';
+import { assertCrestSettingsUnlocked, requireCrestOpenForMembership } from '../crest/crest.service.js';
 import { assertRetentionSettingsUnlocked, requireRetentionOpenForMembership, syncRetentionWithSettings } from '../retention/retention.service.js';
 import { releaseTeamClaim } from '../../domain/legacy-restore.js';
 export function requireMember(room: Room, userId: string): Team {
@@ -32,6 +33,7 @@ export class RoomService {
       }
       requireThat(room.status === 'LOBBY', 'INVALID_STATE', 'Join is only available in the lobby.', 409);
       requireRetentionOpenForMembership(room);
+      requireCrestOpenForMembership(room);
       requireThat(room.teams.length < room.settings.numberOfTeams, 'ROOM_FULL', 'Room is full.', 409);
       requireThat(!room.teams.some(t => t.name.toLowerCase() === teamName.toLowerCase()), 'TEAM_NAME_TAKEN', 'Team name is already taken.', 409);
       const team: Team = { id: randomUUID(), userId, managerUsername, name: teamName, logoUrl: input.teamLogoUrl, logoEmoji: input.teamLogoEmoji,
@@ -47,6 +49,7 @@ export class RoomService {
       requireThat(room.status === 'LOBBY', 'INVALID_STATE', 'Teams cannot leave a started auction.', 409);
       requireThat(room.hostUserId !== userId, 'HOST_CANNOT_LEAVE', 'Host must close the room instead.');
       requireRetentionOpenForMembership(room);
+      requireCrestOpenForMembership(room);
       // Legacy restored rooms only: a restored team owns purchases and a purse, so leaving frees the claim instead of deleting the team.
       if (room.restore) releaseTeamClaim(room.teams.find(t => t.userId === userId)!);
       else room.teams = room.teams.filter(t => t.userId !== userId);
@@ -57,6 +60,7 @@ export class RoomService {
     await this.manager.mutate(code, async (room, events) => {
       requireHost(room, userId);
       requireThat(room.status === 'LOBBY', 'INVALID_STATE', 'Settings are locked after auction start.', 409);
+      assertCrestSettingsUnlocked(room);
       const settings = parseSettings({ ...room.settings, ...patch });
       assertPoolSourceLocked(room, settings);
       await this.manager.assertPoolSource(settings);

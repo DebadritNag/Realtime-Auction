@@ -37,6 +37,8 @@ export interface Team {
   startingBudgetUnits: number; spentUnits: number; playerIds: string[];
   // Restored rooms only: the host reserved this team for a registered user; only that user may claim it. reservedLabel is that user's display name.
   reservedUserId?: string; reservedLabel?: string;
+  /** Crest auction (absent when off and on old snapshots). Crest spend is integer Lakhs and never part of spentUnits. */
+  crestId?: string | null; crestSpentLakhs?: number;
 }
 export interface Bid { id: string; roomId: string; playerId: string; teamId: string; amountUnits: number; at: number; round: number }
 export interface Purchase {
@@ -79,6 +81,19 @@ export interface RoomRestore {
   version: 1; source: 'TEMPLATE' | 'CUSTOM'; snapshotName: string; snapshotHash: string; restoredAt: number; warnings: string[];
   teams: { teamId: string; name: string; purseUnits: number; squadSize: number; retainedCount: number; auctionCount: number }[];
 }
+export type CrestPhase = 'LOBBY' | 'CREST_AUCTION' | 'CREST_BUYBACK' | 'CREST_COMPLETE' | 'PLAYER_AUCTION';
+export type CrestStatus = 'AVAILABLE' | 'LIVE' | 'SOLD' | 'UNSOLD';
+export interface CrestLot { id: string; name: string; imagePath: string; placeholder: boolean; basePriceLakhs: number; order: number;
+  status: CrestStatus; ownerTeamId: string | null; finalPriceLakhs: number | null; buyback: boolean; resolvedAt?: number }
+export interface CrestBid { id: string; crestId: string; teamId: string; amountLakhs: number; at: number }
+export interface CrestPurchase { id: string; crestId: string; teamId: string; priceLakhs: number; bidCount: number; at: number; via: 'AUCTION' | 'BUYBACK' }
+export interface ActiveCrest { crestId: string; activationId: string; currentBidLakhs: number; highestBidderTeamId: string | null;
+  startedAt: number; endsAt: number; biddingOpen: boolean; lastBidAt: number | null; bidCount: number }
+export interface RoomCrestAuction {
+  phase: CrestPhase; crests: CrestLot[]; queue: string[]; active: ActiveCrest | null; nextCrestAt: number | null;
+  bids: CrestBid[]; purchases: CrestPurchase[]; inventoryProcessed: boolean; buyback: 'NONE' | 'ACTIVE' | 'ENDED' | 'SKIPPED';
+  startedAt?: number; completedAt?: number; playerAuctionAt?: number;
+}
 export interface Room {
   id: string; code: string; hostUserId: string; auctionName: string; status: RoomStatus;
   createdAt: number; settings: RoomSettings; teams: Team[]; players: AuctionPlayer[];
@@ -95,6 +110,8 @@ export interface Room {
   lastActivityAt?: number;
   /** Legacy (restore creation removed): audit record of a room created from a restore snapshot; its purses are the authoritative opening balances. */
   restore?: RoomRestore;
+  /** Crest auction state; lives inside status LOBBY until PLAYER_AUCTION. Absent when never started. */
+  crestAuction?: RoomCrestAuction;
 }
 export interface ServerEvent {
   type: string; roomId?: string; sequence: number; serverTime: number;

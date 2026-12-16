@@ -185,3 +185,29 @@ Event PLAYER_POOL_UPDATED (emitted only when at least one player was added): {au
 Command RELEASE_POOL_ADDITIONS (host): payload {roomCode, playerIds?}. Omitting playerIds releases every held addition. Emits POOL_ADDITIONS_RELEASED {playerIds,count}. Errors: NO_HELD_ADDITIONS (409), PLAYER_NOT_RELEASABLE (409).
 
 ROOM_STATE additions: players[].poolMeta {poolStatus:"PENDING",importBatchId,importedAt,importedBy,sourceFile,sourceCategory,release}, playerQueueSummary.heldAdditions, and poolAdditions {pendingCount,followCount,heldCount,held:[{playerId,potId}],batches:[{batchId,at,addedCount,addedPlayerIds,categoryCounts,heldCount,sourceFile,importedBy,totalRecords,skippedCount,rejectedCount}]}. Host viewers also get skipped and rejected lists per batch.
+## Crest auction (pre-player-auction)
+
+Optional phase enabled by `settings.crestAuction = { enabled, crestCount (10..15, default 12) }` (default OFF, identical for every participant, host-changeable only in the lobby before the crest auction starts; afterwards `CREST_SETTINGS_LOCKED`). When OFF the flow is unchanged. `room.status` stays `LOBBY` during the crest phases; the authoritative sub-phase is `crestAuction.phase`: `LOBBY -> CREST_AUCTION -> CREST_BUYBACK (optional) -> CREST_COMPLETE -> PLAYER_AUCTION`. With crest ON, `START_AUCTION` is rejected (`CREST_AUCTION_PENDING`); the host uses `CONTINUE_TO_PLAYER_AUCTION`.
+
+Money: crest prices are integer Lakhs (base 50, increment 5, 100 Lakhs = 1 Cr). The global unit (1 unit = 0.5 Cr) is unchanged; player bids stay in Cr/units and are validated against `floor(remainingLakhs / 50)` units. Crest spend never enters `spentUnits`, `purchases` or the squad.
+
+### Commands (all accept `requestId`; payload carries `roomCode` and optional `expectedSequence`)
+| Type | Who | Payload extra | Notes |
+|---|---|---|---|
+| `PLACE_CREST_BID` | any member | `amountLakhs` (int), `crestId?` | Rejections arrive as `BID_REJECTED` with `reason`: `CREST_PHASE_INVALID`, `NO_ACTIVE_CREST`, `TIMER_EXPIRED`, `STALE_STATE`, `CREST_ALREADY_OWNED`, `ALREADY_HIGHEST_BIDDER`, `INVALID_INCREMENT`, `BID_TOO_LOW` (`minimumNextBidLakhs`), `INSUFFICIENT_BUDGET`, `SQUAD_RESERVE_REQUIRED` |
+| `START_CREST_AUCTION` | host | none | Retention must be OFF or FINALIZED. Freezes the first `crestCount` manifest crests into the room. |
+| `START_CREST_BUYBACK` | host | none | Only after the inventory is processed, with unsold crests and at least one team without a crest. |
+| `SKIP_CREST_BUYBACK` | host | none | Unsold crests stay unassigned; phase becomes `CREST_COMPLETE`. |
+| `END_CREST_BUYBACK` | host | none | Honors an accepted high bid on the live lot, leaves the rest unsold, phase `CREST_COMPLETE`. |
+| `CONTINUE_TO_PLAYER_AUCTION` | host | none | Rejected with `CREST_NOT_COMPLETE` until the crest auction and any buyback ended. Starts the player auction in the same room (same code and purses). |
+
+Other errors: `CREST_NOT_ENABLED`, `CREST_PHASE_ACTIVE` (join/leave/kick/retention commands once crest started), `NO_UNSOLD_CRESTS`, `RETENTION_NOT_FINALIZED`.
+
+### Events (broadcast to the room; a fresh `ROOM_STATE` follows every commit)
+`CREST_AUCTION_STARTED {total, basePriceLakhs}`, `CREST_STARTED {crest, basePriceLakhs, endsAt, activationId, buyback}`, `CREST_BID_UPDATED {crestId, amountLakhs, highestBidderTeamId, minimumNextBidLakhs, endsAt, bidCount}`, `CREST_TIMER_EXTENDED {crestId, endsAt}`, `CREST_SOLD {crestId, teamId, priceLakhs, remainingBudgetCr, crestSpentCr}`, `CREST_UNSOLD {crestId}`, `CREST_INVENTORY_PROCESSED {unsoldCount, eligibleTeamCount}`, `CREST_BUYBACK_STARTED {crestIds, eligibleTeamIds}`, `CREST_BUYBACK_ENDED {reason}`, `CREST_BUYBACK_SKIPPED`, `CREST_AUCTION_COMPLETED {owners}`, `PLAYER_AUCTION_PHASE_STARTED {roomCode}`. Each sale also emits `TEAM_UPDATED {teamId}` and `BUDGET_UPDATED {teamId, spentCr, crestSpentCr, remainingBudgetCr}`. `BUDGET_UPDATED` now always carries `crestSpentCr`; `remainingBudgetCr` is exact (for example 98.8).
+
+### Timing
+The server owns the lot deadline (`endsAt`), anti-sniping (same settings as players), the auto-advance delay (`transitionDelaySeconds`, exposed as `nextCrestAt`) and re-arms all of them after a restart. Host disconnect never transitions anything. Crest lots are auctioned in manifest order.
+
+### Snapshot
+`ROOM_STATE.crestAuction` is `null` when OFF, otherwise `{ enabled, crestCount, baseCrestPriceLakhs, incrementLakhs, phase, inventoryProcessed, buyback ('NONE'|'ACTIVE'|'ENDED'|'SKIPPED'), inventoryPreview (lobby only, from the manifest), inventory[{id,name,imagePath,placeholder,order,basePriceLakhs,status,ownerTeamId,finalPriceLakhs,buyback}], active{crestId,activationId,currentBidLakhs,currentBidCr,highestBidderTeamId,minimumNextBidLakhs,endsAt,remainingTimeMs,biddingOpen,bidCount,startedAt,buyback}|null, nextCrestAt, teams[{teamId,crestId,crestSpentLakhs,crestSpentCr,remainingPurseCr,eligible,isHighest}], viewer{teamId,ownCrestId,canBid,maximumPermittedBidLakhs}, recentBids[], activity[], overview{owners,teamsWithoutCrest,unsoldCrestIds}|null }`. `activity` entries use kinds `CREST_BID`, `CREST_SOLD`, `CREST_UNSOLD` (also merged into the room `activity`). Team DTOs add `initialPurseCr`, `crestSpentCr`, `playerSpentCr`, `remainingBudgetCr`, `crestEnabled`, `crestId`, `crest {id,name,imagePath,placeholder,finalPriceLakhs}|null`. `ongoingStatus` is `CREST_AUCTION` during the crest phases and `resumePath` is `/room/{code}/crest`; `GET /api/me/rooms` summaries add `crest {phase, activeCrestName, soldCount, total}`. `GET /api/crests/manifest` returns the editable manifest preview.

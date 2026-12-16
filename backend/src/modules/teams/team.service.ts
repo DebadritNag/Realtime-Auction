@@ -1,14 +1,20 @@
-import type { Player, RoomRetention, Team } from '../../domain/types.js';
+import type { Player, RoomCrestAuction, RoomRetention, Team } from '../../domain/types.js';
 import { isUnclaimed } from '../../domain/legacy-restore.js';
 import { toCr } from '../../domain/money.js';
-import { remainingBudget, getMaximumPermittedBid } from '../auction/budget.service.js';
+import { lakhsToCr } from '../../domain/purse.js';
+import { remainingBudgetCr, getMaximumPermittedBid } from '../auction/budget.service.js';
 import type { RoomSettings } from '../../schemas/settings.js';
 export function publicPlayer(player: Player) {
   // FC27 detail attributes stay out of room DTOs and events (served by /api/fc27/players); card stats are always included.
   const { basePriceUnits, attributes: _detailAttributes, ...rest } = player;
   return { ...rest, basePriceCr: toCr(basePriceUnits) };
 }
-export function publicTeam(team: Team, settings: RoomSettings, retention?: RoomRetention) {
+/** Crest data of one team, resolved from the room's frozen inventory. Never exposes another team's crest. */
+export function publicCrest(team: Team, crestAuction?: RoomCrestAuction) {
+  const lot = team.crestId ? crestAuction?.crests.find(c => c.id === team.crestId) : undefined;
+  return lot ? { id: lot.id, name: lot.name, imagePath: lot.imagePath, placeholder: lot.placeholder, finalPriceLakhs: lot.finalPriceLakhs } : null;
+}
+export function publicTeam(team: Team, settings: RoomSettings, retention?: RoomRetention, crestAuction?: RoomCrestAuction) {
   const picks = (retention?.picks ?? []).filter(p => p.teamId === team.id);
   const retentionSpentUnits = picks.reduce((sum, p) => sum + p.priceUnits, 0);
   // Confirmed retentions only reach team.spentUnits at finalize; until then they are subtracted here.
@@ -18,8 +24,11 @@ export function publicTeam(team: Team, settings: RoomSettings, retention?: RoomR
   return { id: team.id, userId: claimed ? team.userId : '', claimed, remainingSlots: Math.max(0, settings.maxSquadSize - team.playerIds.length),
     name: team.name, logoUrl: team.logoUrl, logoEmoji: team.logoEmoji,
     startingBudgetCr: toCr(team.startingBudgetUnits), spentCr: toCr(team.spentUnits + pendingUnits),
-    remainingBudgetCr: toCr(remainingBudget(team) - pendingUnits), playerIds: team.playerIds,
+    remainingBudgetCr: remainingBudgetCr(team, pendingUnits), playerIds: team.playerIds,
+    // Purse split: initial, crest (Lakhs converted to Cr), player (includes pending retention) and remaining.
+    initialPurseCr: toCr(team.startingBudgetUnits), crestSpentCr: lakhsToCr(team.crestSpentLakhs ?? 0), playerSpentCr: toCr(team.spentUnits + pendingUnits),
+    crestEnabled: settings.crestAuction.enabled, crestId: team.crestId ?? null, crest: publicCrest(team, crestAuction),
     playersOwned: team.playerIds.length, maximumPermittedBidCr: toCr(getMaximumPermittedBid(team, settings)),
     minimumSquadMet: team.playerIds.length >= settings.minSquadSize,
-    retainedCount: picks.length, retentionSpentCr: toCr(retentionSpentUnits), auctionPurseCr: toCr(team.startingBudgetUnits - retentionSpentUnits) };
+    retainedCount: picks.length, retentionSpentCr: toCr(retentionSpentUnits), auctionPurseCr: toCr(team.startingBudgetUnits - retentionSpentUnits) - lakhsToCr(team.crestSpentLakhs ?? 0) };
 }

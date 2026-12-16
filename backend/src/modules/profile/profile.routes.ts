@@ -26,7 +26,7 @@ export function registerProfileRoutes(app:FastifyInstance,manager:RoomManager,sq
  });
  app.get('/api/profile/history',async req=>(await roomsFor(req.auth.userId)).map(room=>{
   const team=room.teams.find(t=>t.userId===req.auth.userId)!;
-  return {id:room.id,auctionName:room.auctionName,roomCode:room.code,date:new Date(room.createdAt).toISOString().slice(0,10),teamUsed:team.name,playersPurchased:team.playerIds.length,moneySpent:toCr(team.spentUnits),status:room.status==='COMPLETED'?'COMPLETED':room.status==='CLOSED'?'ABANDONED':'ACTIVE'};
+  return {id:room.id,auctionName:room.auctionName,roomCode:room.code,date:new Date(room.createdAt).toISOString().slice(0,10),teamUsed:team.name,playersPurchased:team.playerIds.length,moneySpent:toCr(team.spentUnits)+(team.crestSpentLakhs??0)/100,status:room.status==='COMPLETED'?'COMPLETED':room.status==='CLOSED'?'ABANDONED':'ACTIVE'};
  }));
  app.get('/api/profile/achievements',async req=>{
   if(!sql)return [];

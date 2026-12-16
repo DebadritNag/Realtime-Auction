@@ -8,6 +8,7 @@ import { skipVoteState } from '../auction/skip-vote.service.js';
 import { requireMember } from './room.service.js';
 import { RETENTION_MAX_PER_TEAM, RETENTION_MIN_PER_TEAM, RETENTION_PRICE_CR, RETENTION_PRICE_UNITS } from '../../domain/retention.js';
 import { followIds, heldIds } from '../auction/pool-import/pool-additions.js';
+import { crestActivity, crestState } from '../crest/crest.state.js';
 import { lastActivityOf, ongoingStatus, resumePath } from './room-summary.js';
 import { completionAnnouncement, confirmedPicks, confirmedSpendUnits, pickSnapshot, purseAfterConfirmedUnits, retentionPhase, turnAnnouncement } from '../retention/retention.service.js';
 
@@ -63,10 +64,10 @@ function retentionState(room: Room, viewer: Team) {
 
 export const ACTIVITY_LIMIT = 60;
 export const RECENT_BID_LIMIT = 20;
-export type ActivityKind = 'BID' | 'SOLD' | 'UNSOLD' | 'RECALLED' | 'RETENTION';
+export type ActivityKind = 'BID' | 'SOLD' | 'UNSOLD' | 'RECALLED' | 'RETENTION' | 'CREST_BID' | 'CREST_SOLD' | 'CREST_UNSOLD';
 export interface ActivityEntry {
   id: string; kind: ActivityKind; at: number; teamId?: string; teamName?: string; playerId?: string; playerName?: string;
-  amountCr?: number; detail?: string;
+  amountCr?: number; detail?: string; crestId?: string; crestName?: string; amountLakhs?: number;
 }
 /** Newest-first activity feed derived from persisted history, so it survives refresh and restart. Ids are stable. */
 export function roomActivity(room: Room): ActivityEntry[] {
@@ -88,6 +89,7 @@ export function roomActivity(room: Room): ActivityEntry[] {
   for (const turn of tail(room.retention?.turns))
     entries.push({ id: turn.id, kind: 'RETENTION', at: turn.at, teamId: turn.teamId, teamName: teamName(turn.teamId),
       amountCr: toCr(turn.spentUnits), detail: turn.kind === 'SKIPPED' ? 'SKIPPED' : `RETAINED:${turn.playerIds.length}` });
+  entries.push(...crestActivity(room));
   return entries.sort((a, b) => b.at - a.at).slice(0, ACTIVITY_LIMIT);
 }
 /** Last bids of the active player, newest first. */
@@ -125,15 +127,15 @@ export function roomState(room: Room, userId: string, serverTime: number, connec
     currentBidCr: room.active ? toCr(room.active.currentBidUnits) : null,
     highestBidderTeamId: room.active?.highestBidderTeamId ?? null,
     minimumNextBidCr: next === null ? null : toCr(next),
-    maximumPermittedBidCr: publicTeam(team, room.settings, room.retention).maximumPermittedBidCr,
+    maximumPermittedBidCr: publicTeam(team, room.settings, room.retention, room.crestAuction).maximumPermittedBidCr,
     startedAt: room.active?.startedAt ?? null, endsAt: room.active?.endsAt ?? null,
     remainingTimeMs: room.active?.remainingTimeMs ?? null, biddingOpen: room.active?.biddingOpen ?? false,
     lastBidAt: room.active?.lastBidAt ?? null, bidCount: room.active?.bidCount ?? 0,
     nextPlayerAt: room.nextPlayerAt, serverTime, sequence: room.sequence,
     // Each team entry includes the manager's username when known from active WebSocket connections.
     // Falls back to an empty string; the frontend uses a neutral "Manager" label in that case.
-    teams: room.teams.map(t => ({ ...publicTeam(t, room.settings, room.retention), managerUsername: usernames[t.userId] || t.managerUsername || '' })),
-    currentUserTeam: { ...publicTeam(team, room.settings, room.retention), managerUsername: usernames[team.userId] || team.managerUsername || '' }, connectedUsers,
+    teams: room.teams.map(t => ({ ...publicTeam(t, room.settings, room.retention, room.crestAuction), managerUsername: usernames[t.userId] || t.managerUsername || '' })),
+    currentUserTeam: { ...publicTeam(team, room.settings, room.retention, room.crestAuction), managerUsername: usernames[team.userId] || team.managerUsername || '' }, connectedUsers,
     playerQueue: room.playerQueue, playerQueueSummary: { remaining: room.playerQueue.length + room.players.filter(p => p.status === 'WAITING').length, heldAdditions: heldIds(room).length },
     poolAdditions: poolAdditions(room, room.hostUserId === userId),
     players: room.players.map(publicPlayer),
@@ -142,6 +144,7 @@ export function roomState(room: Room, userId: string, serverTime: number, connec
       priceCr: p.restoredFromSnapshot ? null : toCr(priceUnits),
       ...(p.restoredFromSnapshot ? { recordedPriceCr: recordedPriceUnits == null ? null : toCr(recordedPriceUnits) } : {}) })),
     retention: retentionState(room, team),
+    crestAuction: crestState(room, team, serverTime),
     unsoldPlayers: room.players.filter(p => p.status === 'UNSOLD').map(publicPlayer),
     activity: roomActivity(room), recentBids: recentBids(room), lastActivityAt: lastActivityOf(room),
     ongoingStatus: ongoingStatus(room), resumePath: resumePath(room),

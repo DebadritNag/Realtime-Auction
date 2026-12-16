@@ -2,6 +2,7 @@ import type { Room } from '../../domain/types.js';
 import { requireThat } from '../../domain/errors.js';
 import { settingsSchema } from '../../schemas/settings.js';
 import { toUnits } from '../../domain/money.js';
+import { unitsToLakhs } from '../../domain/purse.js';
 import { RETENTION_MAX_PER_TEAM, RETENTION_PRICE_UNITS } from '../../domain/retention.js';
 export function assertRoom(room: Room): void {
   const invariant = (condition: unknown, message: string) => requireThat(condition, 'INVALID_STATE', message, 409);
@@ -35,6 +36,7 @@ export function assertRoom(room: Room): void {
   invariant(new Set(room.purchases.map(p => p.playerId)).size === room.purchases.length, 'Player sold more than once.');
   for (const team of room.teams) {
     invariant(Number.isSafeInteger(team.spentUnits) && team.spentUnits >= 0 && team.spentUnits <= team.startingBudgetUnits, 'Invalid budget.');
+    invariant(unitsToLakhs(team.spentUnits) + (team.crestSpentLakhs ?? 0) <= unitsToLakhs(team.startingBudgetUnits), 'Purse overspent.');
     // A restored room opens with the restored purses; they are authoritative and not derived from the settings value.
     const restoredPurse = room.restore?.teams.find(r => r.teamId === team.id)?.purseUnits;
     invariant(team.startingBudgetUnits === (room.restore ? restoredPurse : toUnits(room.settings.startingBudgetCr)), 'Starting budget mismatch.');
@@ -83,6 +85,8 @@ export function assertRoom(room: Room): void {
       }
     } else invariant(retentionPurchases.length === 0, 'Retention purchases before finalization.');
   }
+  if (room.crestAuction) assertCrest(room, invariant);
+  else invariant(room.teams.every(t => !t.crestId && !(t.crestSpentLakhs ?? 0)), 'Crest data without a crest auction.');
   if (room.restore) {
     invariant(room.restore.teams.every(r => room.teams.some(t => t.id === r.teamId)) && room.restore.teams.length === room.teams.length, 'Restore record mismatch.');
     invariant(room.purchases.filter(p => p.restoredFromSnapshot).every(p => p.priceUnits === 0), 'Restored purchase has a price.');
@@ -96,4 +100,29 @@ export function assertRoom(room: Room): void {
     invariant(Number.isSafeInteger(player.basePriceUnits) && player.basePriceUnits >= toUnits(room.settings.minimumBasePriceCr), 'Invalid player base price.');
     invariant((player.status === 'SOLD') === owned.includes(player.id), 'Player sale and ownership mismatch.');
   }
+}
+
+function assertCrest(room: Room, invariant: (condition: unknown, message: string) => void): void {
+  const c = room.crestAuction!;
+  invariant(['LOBBY', 'CREST_AUCTION', 'CREST_BUYBACK', 'CREST_COMPLETE', 'PLAYER_AUCTION'].includes(c.phase), 'Invalid crest phase.');
+  invariant(new Set(c.crests.map(l => l.id)).size === c.crests.length, 'Duplicate crest id.');
+  for (const lot of c.crests) {
+    if (lot.status === 'SOLD') invariant(lot.ownerTeamId && Number.isSafeInteger(lot.finalPriceLakhs) && lot.finalPriceLakhs! >= 50 && lot.finalPriceLakhs! % 5 === 0, 'Invalid sold crest.');
+    else invariant(lot.ownerTeamId === null && lot.finalPriceLakhs === null, 'Unsold crest has an owner.');
+  }
+  const sold = c.crests.filter(l => l.status === 'SOLD');
+  invariant(new Set(sold.map(l => l.ownerTeamId)).size === sold.length, 'Team owns more than one crest.');
+  for (const team of room.teams) {
+    const lot = sold.find(l => l.ownerTeamId === team.id);
+    invariant((team.crestId ?? null) === (lot?.id ?? null), 'Team crest mismatch.');
+    const spent = c.purchases.filter(p => p.teamId === team.id).reduce((sum, p) => sum + p.priceLakhs, 0);
+    invariant((team.crestSpentLakhs ?? 0) === spent && spent === (lot?.finalPriceLakhs ?? 0), 'Crest ledger mismatch.');
+  }
+  invariant(c.purchases.length === sold.length, 'Crest purchase mismatch.');
+  const live = c.crests.filter(l => l.status === 'LIVE');
+  invariant(live.length === (c.active ? 1 : 0) && (!c.active || live[0]!.id === c.active.crestId), 'Active crest mismatch.');
+  if (c.active) invariant(room.status === 'LOBBY' && ['CREST_AUCTION', 'CREST_BUYBACK'].includes(c.phase) && Number.isFinite(c.active.endsAt) && c.active.currentBidLakhs >= 50, 'Active crest outside a live crest phase.');
+  invariant(c.queue.every(id => c.crests.some(l => l.id === id && l.status === 'AVAILABLE' || l.id === id && l.buyback && l.status === 'UNSOLD')) && new Set(c.queue).size === c.queue.length, 'Invalid crest queue.');
+  if (c.phase === 'PLAYER_AUCTION') invariant(room.status !== 'LOBBY', 'Player auction phase while still in the lobby.');
+  else invariant(room.status === 'LOBBY' || room.status === 'CLOSED', 'Crest phase outside the lobby.');
 }

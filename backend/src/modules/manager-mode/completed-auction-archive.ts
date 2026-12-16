@@ -2,6 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import type {Sql} from 'postgres';
 import type {Purchase,Room} from '../../domain/types.js';
 import {requireThat} from '../../domain/errors.js';
+import {archiveRemainingUnits,archiveSpentUnits} from '../../domain/purse.js';
 import {assertRoom} from '../auction/squad.service.js';
 const stableId=(key:string)=>{const h=createHash('sha256').update(key).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;};
 /** Price written to the archive tables. Restored purchases carry priceUnits 0 in the runtime room (the restored purse is authoritative), but
@@ -17,7 +18,7 @@ export async function archiveCompletedAuction(db:Sql,room:Room,user:string){
  const existing=await tx`select id from public.auction_rooms where id=${room.id}`;if(existing.length)return;
  const s=room.settings;
  await tx`insert into public.auction_rooms ${tx({id:room.id,code:room.code,host_user_id:user,name:room.auctionName,status:'COMPLETED',number_of_teams:s.numberOfTeams,starting_budget_units:s.startingBudgetCr*2,minimum_squad_size:s.minSquadSize,maximum_squad_size:s.maxSquadSize,player_timer_seconds:s.playerTimerSeconds,anti_sniping_enabled:s.antiSnipingEnabled,anti_sniping_threshold_seconds:s.antiSnipingThresholdSeconds,anti_sniping_reset_seconds:s.antiSnipingResetSeconds,minimum_base_price_units:s.minimumBasePriceCr*2,allow_custom_bids:s.allowCustomBids,created_at:new Date(room.createdAt),completed_at:new Date()})}`;
- await tx`insert into public.room_members ${tx(room.teams.map(t=>({id:t.id,room_id:room.id,user_id:t.userId,team_name:t.name,team_logo_url:t.logoUrl??null,role:t.userId===user?'HOST':'PLAYER',status:'JOINED',starting_budget_units:t.startingBudgetUnits,spent_units:t.spentUnits,remaining_budget_units:t.startingBudgetUnits-t.spentUnits,players_owned:t.playerIds.length})))}`;
+ await tx`insert into public.room_members ${tx(room.teams.map(t=>({id:t.id,room_id:room.id,user_id:t.userId,team_name:t.name,team_logo_url:t.logoUrl??null,role:t.userId===user?'HOST':'PLAYER',status:'JOINED',starting_budget_units:t.startingBudgetUnits,spent_units:archiveSpentUnits(t),remaining_budget_units:archiveRemainingUnits(t),players_owned:t.playerIds.length})))}`;
  const externalIds=room.players.map(p=>p.id);const fc26=room.settings.playerPoolSource==='FC26';
  // The fc26_player_id lookup is only issued for FC26 rooms so other auctions never depend on the FC26 migration.
  const known:{id:string;external_id:string|null;fc26_player_id?:string|null}[]=!externalIds.length?[]:fc26?await tx`select id,external_id,fc26_player_id from public.football_players where external_id in ${tx(externalIds)} or id::text in ${tx(externalIds)} or fc26_player_id in ${tx(externalIds)}`:await tx`select id,external_id from public.football_players where external_id in ${tx(externalIds)} or id::text in ${tx(externalIds)}`;

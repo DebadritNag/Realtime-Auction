@@ -8,7 +8,10 @@ import type { RoomManager, PendingEvent } from '../rooms/room.manager.js';
 import { assertPoolSourceLocked, requireHost, requireMember } from '../rooms/room.service.js';
 import { transitionPlayer, transitionRoom } from './auction.state-machine.js';
 import { minimumNextBid, validateBid } from './bid.service.js';
-import { remainingBudget } from './budget.service.js';
+import { remainingBudget, remainingBudgetCr } from './budget.service.js';
+import { lakhsToCr } from '../../domain/purse.js';
+import { assertCrestSettingsUnlocked, assertReadyForPlayerAuction, closeCrestAuction, crestDelayMs, crestEnabled, endCrestBuyback, markPlayerAuctionPhase,
+  onCrestDue, placeCrestBid, requireCrestNotStarted, requireCrestOpenForMembership, skipCrestBuyback, startCrestAuction, startCrestBuyback } from '../crest/crest.service.js';
 import { skipVoteState, updateSkipVote } from './skip-vote.service.js';
 import { commandSchema, type AuctionCommand } from './auction.schemas.js';
 import { followIds, hasSelectable, heldIds, regularWaiting } from './pool-import/pool-additions.js';
@@ -17,6 +20,7 @@ import { assertRetentionSettingsUnlocked, completionAnnouncement, confirmTurn, d
   removeDraft, requireRetentionOpenForMembership, resetRetentions, retentionPhase, skipTurn, startRetention, syncRetentionWithSettings,
   turnAnnouncement } from '../retention/retention.service.js';
 
+const RETENTION_COMMANDS = new Set<string>(['START_RETENTION', 'FINALIZE_RETENTIONS', 'RESET_RETENTIONS', 'CONFIRM_RETENTION', 'SKIP_RETENTION', 'RETAIN_PLAYER', 'REMOVE_RETENTION_PLAYER']);
 export class AuctionEngine {
   constructor(readonly manager: RoomManager) {}
   async execute(code: string, userId: string, raw: AuctionCommand): Promise<{ sequence: number; duplicate: boolean }> {
@@ -33,7 +37,10 @@ export class AuctionEngine {
       }
       if (command.payload.expectedSequence !== undefined) requireThat(command.payload.expectedSequence === room.sequence,
         'STALE_STATE', 'Room changed; request fresh state.', 409);
-      if (command.type === 'PLACE_BID') {
+      if (RETENTION_COMMANDS.has(command.type)) requireCrestNotStarted(room);
+      if (command.type === 'PLACE_CREST_BID') {
+        placeCrestBid(room, team, command.payload.amountLakhs, command.payload.crestId, now, events);
+      } else if (command.type === 'PLACE_BID') {
         if (command.payload.playerId !== undefined) requireThat(command.payload.playerId === room.active?.playerId, 'STALE_STATE', 'Active player changed.', 409);
         const amount = validateBid(room, team, command.payload.amountCr, now);
         const active = room.active!;
@@ -90,8 +97,12 @@ export class AuctionEngine {
       } else {
         requireHost(room, userId);
         switch (command.type) {
+          case 'CONTINUE_TO_PLAYER_AUCTION':
           case 'START_AUCTION': {
             requireThat(room.status === 'LOBBY', 'INVALID_STATE', 'Auction can only start from the lobby.', 409);
+            const continuing = command.type === 'CONTINUE_TO_PLAYER_AUCTION';
+            if (continuing) { requireThat(crestEnabled(room), 'CREST_NOT_ENABLED', 'Crest auction is not enabled for this auction.', 409); assertReadyForPlayerAuction(room); }
+            else requireThat(!crestEnabled(room), 'CREST_AUCTION_PENDING', 'Run the crest auction and continue to the player auction instead.', 409);
             settingsSchema.parse(room.settings);
             requireThat(['OFF', 'FINALIZED'].includes(retentionPhase(room)), 'RETENTION_NOT_FINALIZED', 'Finalize player retentions before starting the auction.', 409);
             requireThat(room.teams.length >= room.settings.minimumParticipants, 'NOT_ENOUGH_PARTICIPANTS', 'Not enough participants.');
@@ -136,16 +147,21 @@ export class AuctionEngine {
               'INVALID_PLAYER_POOL', 'One or more selected players are missing or excluded by pot filters.');
             room.players = pool.map(p => ({ ...p, basePriceUnits: Math.max(p.basePriceUnits, toUnits(room.settings.minimumBasePriceCr)), status: 'WAITING', round: 0 }));
             }
-            // playerQueue stays empty — activateNext picks randomly from room.players each time.
+            // playerQueue stays empty â€” activateNext picks randomly from room.players each time.
             room.playerQueue = [];
             room.lastPot = undefined;
             room.consecutivePotCount = 0;
             transitionRoom(room, 'STARTING');
             transitionRoom(room, 'RUNNING');
+            if (continuing) markPlayerAuctionPhase(room, now, events);
             events.push({ type: 'AUCTION_STARTED' });
             this.activateNext(room, events);
             break;
           }
+          case 'START_CREST_AUCTION': startCrestAuction(room, now, events, crestDelayMs(room)); break;
+          case 'START_CREST_BUYBACK': startCrestBuyback(room, now, events, crestDelayMs(room)); break;
+          case 'END_CREST_BUYBACK': endCrestBuyback(room, now, events); break;
+          case 'SKIP_CREST_BUYBACK': skipCrestBuyback(room, now, events); break;
           case 'PAUSE_AUCTION':
             requireThat(room.status === 'RUNNING', 'INVALID_STATE', 'Only running auctions can pause.', 409);
             // A late pause must never revive an already expired player.
@@ -225,7 +241,7 @@ export class AuctionEngine {
             events.push({ type: 'RETENTION_FINALIZED', payload: { totalRetained: retention.picks.length,
               totalSpentCr: toCr(retention.picks.reduce((sum, p) => sum + p.priceUnits, 0)), finalizedAt: retention.finalizedAt } });
             for (const affected of room.teams) events.push({ type: 'TEAM_UPDATED', payload: { teamId: affected.id } },
-              { type: 'BUDGET_UPDATED', payload: { teamId: affected.id, spentCr: toCr(affected.spentUnits), remainingBudgetCr: toCr(remainingBudget(affected)) } });
+              { type: 'BUDGET_UPDATED', payload: { teamId: affected.id, spentCr: toCr(affected.spentUnits), crestSpentCr: lakhsToCr(affected.crestSpentLakhs ?? 0), remainingBudgetCr: remainingBudgetCr(affected) } });
             break;
           }
           case 'RESET_RETENTIONS': {
@@ -234,7 +250,7 @@ export class AuctionEngine {
             for (const teamId of new Set(removed.map(p => p.teamId))) {
               const affected = room.teams.find(t => t.id === teamId)!;
               events.push({ type: 'TEAM_UPDATED', payload: { teamId } },
-                { type: 'BUDGET_UPDATED', payload: { teamId, spentCr: toCr(affected.spentUnits), remainingBudgetCr: toCr(remainingBudget(affected)) } });
+                { type: 'BUDGET_UPDATED', payload: { teamId, spentCr: toCr(affected.spentUnits), crestSpentCr: lakhsToCr(affected.crestSpentLakhs ?? 0), remainingBudgetCr: remainingBudgetCr(affected) } });
             }
             break;
           }
@@ -244,6 +260,7 @@ export class AuctionEngine {
                 const removed = resetRetentions(room);
                 if (removed.length) events.push({ type: 'RETENTION_RESET', payload: { removed: removed.length, reason: 'ROOM_CLOSED' } });
               }
+              closeCrestAuction(room);
               transitionRoom(room, 'CLOSED');
               events.push({ type: 'ROOM_UPDATED', payload: { reason: 'ROOM_CLOSED' } });
             } else {
@@ -263,6 +280,7 @@ export class AuctionEngine {
             requireThat(command.payload.targetTeamId !== team.id, 'HOST_CANNOT_LEAVE', 'Host cannot kick themselves.');
             requireThat(room.teams.some(t => t.id === command.payload.targetTeamId), 'TEAM_NOT_FOUND', 'Team not found.', 404);
             requireRetentionOpenForMembership(room);
+            requireCrestOpenForMembership(room);
             // Legacy restored rooms only: a restored team keeps its squad and purse; kicking its manager frees the claim.
             if (room.restore) releaseTeamClaim(room.teams.find(t => t.id === command.payload.targetTeamId)!);
             else room.teams = room.teams.filter(t => t.id !== command.payload.targetTeamId);
@@ -270,6 +288,7 @@ export class AuctionEngine {
             break;
           case 'UPDATE_SETTINGS': {
             requireThat(room.status === 'LOBBY', 'INVALID_STATE', 'Settings are locked.', 409);
+            assertCrestSettingsUnlocked(room);
             const settings = parseSettings({ ...room.settings, ...command.payload.settings });
             assertPoolSourceLocked(room, settings);
             await this.manager.assertPoolSource(settings);
@@ -306,11 +325,11 @@ export class AuctionEngine {
     let id: string | undefined;
 
     if (room.playerQueue.length > 0) {
-      // ── Recall round: use the explicit queue (unsold players) ─────────────
+      // â”€â”€ Recall round: use the explicit queue (unsold players) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       id = room.playerQueue.shift();
     } else {
-      // ── Normal round: pick randomly per player selection ─────────────────
-      // 1. Build a map of potId → waiting players
+      // â”€â”€ Normal round: pick randomly per player selection â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      // 1. Build a map of potId â†’ waiting players
       const byPot = new Map<string, typeof room.players>();
       for (const p of regularWaiting(room)) {
         const bucket = byPot.get(p.potId) ?? [];
@@ -379,9 +398,9 @@ export class AuctionEngine {
       room.purchases.push({ id: randomUUID(), playerId: player.id, teamId: team.id, priceUnits: active.currentBidUnits,
         bidCount: active.bidCount, at: this.manager.clock.now(), durationMs: this.manager.clock.now() - active.startedAt });
       events.push({ type: 'PLAYER_SOLD', payload: { playerId: player.id, teamId: team.id, priceCr: toCr(active.currentBidUnits),
-        remainingBudgetCr: toCr(remainingBudget(team)), teamPlayerCount: team.playerIds.length } },
+        remainingBudgetCr: remainingBudgetCr(team), teamPlayerCount: team.playerIds.length } },
         { type: 'TEAM_UPDATED', payload: { teamId: team.id } },
-        { type: 'BUDGET_UPDATED', payload: { teamId: team.id, spentCr: toCr(team.spentUnits), remainingBudgetCr: toCr(remainingBudget(team)) } });
+        { type: 'BUDGET_UPDATED', payload: { teamId: team.id, spentCr: toCr(team.spentUnits), crestSpentCr: lakhsToCr(team.crestSpentLakhs ?? 0), remainingBudgetCr: remainingBudgetCr(team) } });
     } else {
       transitionPlayer(player, 'UNSOLD');
       if (reason) player.unsoldReason = reason;
@@ -393,8 +412,9 @@ export class AuctionEngine {
   }
   async onTimer(code: string, activationId: string | null): Promise<void> {
     await this.manager.mutate(code, (room, events) => {
-      if (room.status !== 'RUNNING') return;
       const now = this.manager.clock.now();
+      if (room.status === 'LOBBY') { onCrestDue(room, activationId, now, events, crestDelayMs(room)); return; }
+      if (room.status !== 'RUNNING') return;
       if (activationId !== null) {
         if (room.active?.activationId !== activationId || room.active.endsAt > now) return;
         this.resolve(room, events);
