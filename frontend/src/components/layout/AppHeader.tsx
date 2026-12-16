@@ -1,7 +1,5 @@
 "use client";
 
-import {useManagerStore} from '@/stores/manager-mode.store';
-import {ManagerToasts} from '@/components/manager-mode/ManagerToasts';
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -14,8 +12,6 @@ const PUBLIC_ROUTES = ["/", "/auth/signin", "/auth/signup"];
 
 export const AppHeader: React.FC = () => {
   const pathname = usePathname();
-  const managerId=useManagerStore(s=>s.state?.id);
-  const unread=useManagerStore(s=>s.state?(s.state.notificationUnread??s.state.notifications.filter(n=>!n.read).length):s.inbox.reduce((sum,t)=>sum+t.unread,0));
   const { user, isAuthenticated, isRestoring, signOut } = useAuthStore();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -143,20 +139,6 @@ export const AppHeader: React.FC = () => {
               <span>Leaderboard</span>
             </Link>
 
-            <Link
-              href="/manager-mode"
-              className={cn(
-                "flex items-center space-x-2 px-3.5 py-1.5 rounded-full transition-colors",
-                pathname?.startsWith("/manager-mode")
-                  ? "text-brand-mint bg-brand-mint/10 border border-brand-mint/70 px-4"
-                  : "text-[#8CA0B3] hover:text-white"
-              )}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span>Manager Mode</span>
-            </Link>
           </nav>
         )}
 
@@ -185,19 +167,6 @@ export const AppHeader: React.FC = () => {
 
       {/* ── Right side controls ───────────────────────────────── */}
       <div className="flex items-center space-x-3">
-
-        {/* Notification bell — authenticated only */}
-        {showAppNav && (
-          <Link href={managerId?`/manager-mode/${managerId}/notifications`:"/manager-mode"}
-            aria-label="Notifications"
-            className="relative p-1.5 text-[#8CA0B3] hover:text-white transition-colors"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {unread>0&&<span className="absolute -top-1 -right-2 min-w-4 rounded-full bg-emerald-400 px-1 text-xs text-slate-950">{unread}</span>}
-          </Link>
-        )}
 
         {/* User profile pill + dropdown — authenticated only */}
         {showAppNav && user && (
@@ -273,11 +242,10 @@ export const AppHeader: React.FC = () => {
           <Link href="/create" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm text-[#A1B3C6] hover:text-white">Create Room</Link>
           <Link href="/join" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm text-[#A1B3C6] hover:text-white">Join Room</Link>
           <Link href="/results/PREM-2026" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm text-[#A1B3C6] hover:text-white">Leaderboard</Link>
-          <Link href="/manager-mode" onClick={() => setMobileMenuOpen(false)} className={cn("block py-1.5 text-sm", pathname?.startsWith("/manager-mode") ? "text-brand-mint font-semibold" : "text-[#A1B3C6] hover:text-white")}>Manager Mode</Link>
           <Link href="/profile" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm text-[#A1B3C6] hover:text-white">Profile</Link>
           <button onClick={handleSignOut} className="block py-1.5 text-sm text-[#ef4444] text-left w-full">Sign Out</button>
         </div>
       )}
-    <ManagerToasts/></header>
+    </header>
   );
 };

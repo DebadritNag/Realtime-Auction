@@ -25,7 +25,6 @@ export class WebSocketService {
   if(failed&&event.type!=='ERROR')for(const listener of this.listeners){try{listener({type:'ERROR',sequence:0,serverTime:Date.now(),payload:{reason:'SUBSCRIBER_ERROR',message:'Synchronizing latest state…'}});}catch{/* Isolate a broken subscriber. */}}
  }
  subscribe(listener:(event:ServerEvent)=>void){this.listeners.add(listener);return()=>{this.listeners.delete(listener);};}
- connectManager(id?:string){this.connect('@manager:'+ (id??''));}
  connect(roomCode:string){
   if(this.room===roomCode&&!this.manual)return;
   this.disconnect();this.room=roomCode;this.manual=false;this.attempts=0;this.recovering=false;this.terminal=false;
@@ -109,7 +108,7 @@ export class WebSocketService {
    socket.onopen=()=>{
     if(generation!==this.generation)return socket.close();
     useConnectionStore.getState().setStatus('CONNECTED');
-    socket.send(JSON.stringify(this.room?.startsWith('@manager:') ? {type:'SUBSCRIBE_MANAGER_MODE',requestId:crypto.randomUUID(),payload:{deltaUpdates:true,...(this.room.slice(9)?{tournamentId:this.room.slice(9)}:{})}} : {type:'REJOIN_ROOM',requestId:crypto.randomUUID(),payload:{roomCode:this.room}}));
+    socket.send(JSON.stringify({type:'REJOIN_ROOM',requestId:crypto.randomUUID(),payload:{roomCode:this.room}}));
    };
    socket.onmessage=message=>{
     if(generation!==this.generation||socket!==this.socket)return;
@@ -119,7 +118,7 @@ export class WebSocketService {
     catch{console.warn('realtime_invalid_message',{connectionId:this.connectionId,payloadBytes:new Blob([String(message.data)]).size,serverTime:Date.now()});this.dispatch({type:'ERROR',sequence:0,serverTime:Date.now(),payload:{reason:'INVALID_RESPONSE',message:'Synchronizing latest state…'}});return;}
     if(!event)return;
     if(event.type==='CONNECTED')this.connectionId=event.payload.connectionId;
-     if((event.type==='ROOM_STATE'&&event.payload.roomCode===this.room)||(event.type==='MANAGER_MODE_STATE'&&this.room==='@manager:'+event.payload.id)||(event.type==='MANAGER_MODE_INBOX'&&this.room==='@manager:')){
+     if(event.type==='ROOM_STATE'&&event.payload.roomCode===this.room){
       clearTimeout(this.syncTimeout);this.attempts=0;this.recovering=false;useConnectionStore.getState().setStatus('SYNCED');useConnectionStore.getState().setAttempt(0);this.startHeartbeat(socket);
      }
      const pending=event.requestId?this.pending.get(event.requestId):undefined;
@@ -154,7 +153,6 @@ export class WebSocketService {
   this.socket?.close();this.socket=null;this.room=null;this.rejectPending();
   useConnectionStore.getState().setStatus('DISCONNECTED');
  }
- requestManagerState(id:string){if(this.socket?.readyState===WebSocket.OPEN)this.socket.send(JSON.stringify({type:'SUBSCRIBE_MANAGER_MODE',payload:{tournamentId:id,deltaUpdates:true}}));}
  refreshAuth(){const room=this.room;if(room){this.disconnect();this.connect(room);}}
  send(command:ClientCommand):Promise<void>{
   const socket=this.socket;

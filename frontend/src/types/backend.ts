@@ -1,4 +1,3 @@
-import type { TournamentState, TournamentSummary } from './manager-mode';
 /** Wire contract: backend/src/modules/rooms/room-state.ts and WEBSOCKET_PROTOCOL.md.
  * All public monetary amounts are Cr; integer half-Cr units stay inside Fastify. */
 export type RoomStatus = 'LOBBY'|'STARTING'|'RUNNING'|'PAUSED'|'COMPLETED'|'CLOSED';
@@ -168,37 +167,6 @@ export type ClientCommand =
  | {type:'UPDATE_SETTINGS';payload:RoomPayload & {settings:Partial<SettingsDTO>};requestId?:string}
  | {type:'PING';payload?:Record<string,never>;requestId?:string};
 interface Payloads {
- CUP_SETTINGS_UPDATED:{tournamentId:string};CUP_ENABLED:{tournamentId:string};CUP_QUALIFIERS_CONFIRMED:{tournamentId:string};CUP_DRAW_COMPLETED:{tournamentId:string};CUP_FIXTURE_UPDATED:{tournamentId:string};CUP_GROUP_STANDINGS_UPDATED:{tournamentId:string};CUP_SEMI_FINAL_READY:{tournamentId:string};CUP_FINAL_READY:{tournamentId:string};CUP_COMPLETED:{tournamentId:string};TROPHY_AWARDED:{tournamentId:string};
- FIXTURE_RESULT_UPDATED:{tournamentId:string}; FIXTURE_SCORERS_UPDATED:{tournamentId:string}; PLAYER_STATS_UPDATED:{tournamentId:string}; STANDINGS_UPDATED:{tournamentId:string};
- SECRET_PLAYER_CLAIMED:{tournamentId:string}; SECRET_PLAYER_POOL_UPDATED:{tournamentId:string}; SECRET_PLAYER_REVEALED:{tournamentId:string};
- SQUAD_UPDATED:{tournamentId:string}; FIXTURE_FORMAT_UPDATED:{tournamentId:string}; FIXTURES_GENERATED:{tournamentId:string};
- MANAGER_PLAYER_SOLD:{tournamentId:string};
-SEASON_COMPLETED:{tournamentId:string};
-LEAGUE_SHIELD_AWARDED:{tournamentId:string};
-SEASON_BONUSES_AWARDED:{tournamentId:string};
-NEXT_SEASON_STARTED:{tournamentId:string};
-MANAGER_MODE_ENDED:{tournamentId:string};
-BUYOUT_CREATED:{tournamentId:string};
-BUYOUT_UPDATED:{tournamentId:string};
-BUYOUT_ACCEPTED:{tournamentId:string};
-BUYOUT_REJECTED:{tournamentId:string};
-BUYOUT_COUNTERED:{tournamentId:string};
-TEAM_BUDGET_UPDATED:{tournamentId:string};
-NEGOTIATION_STARTED:{tournamentId:string};
-NEGOTIATION_UPDATED:{tournamentId:string};
-FREE_AGENT_OFFER_UPDATED:{tournamentId:string};
-FREE_AGENT_ACCEPTED:{tournamentId:string};
-FREE_AGENT_SIGNED:{tournamentId:string};
-FREE_AGENT_SIGNED_ELSEWHERE:{tournamentId:string};
-TRADE_CREATED:{tournamentId:string};
-TRADE_UPDATED:{tournamentId:string};
-PLAYER_TRANSFERRED:{tournamentId:string};
-TRANSFER_WINDOW_OPENED:{tournamentId:string};
-TRANSFER_WINDOW_CLOSED:{tournamentId:string};
- NOTIFICATION_CREATED:TournamentState['notifications'][number];
- MANAGER_MODE_PATCH:{tournamentId:string;baseSequence:number;changes:Partial<TournamentState>};MANAGER_MODE_SUMMARY:TournamentSummary;PLAYER_RELEASED:{tournamentId:string};FREE_AGENT_POOL_UPDATED:{tournamentId:string};
- MANAGER_MODE_STATE:TournamentState;MANAGER_MODE_INBOX:TournamentSummary[];
- MANAGER_MODE_CREATED:{tournamentId:string};MANAGER_MODE_UPDATED:{tournamentId:string};MANAGER_MODE_DELETED:{tournamentId:string};
  CONNECTED:{connectionId:string;userId:string;heartbeatIntervalMs:number};
  ROOM_STATE:RoomStateDTO;
  ROOM_UPDATED:{reason?:string};MEMBER_JOINED:{teamId:string};MEMBER_LEFT:{teamId?:string;userId?:string};
@@ -244,13 +212,11 @@ export function parseServerEvent(raw:string):ServerEvent | null {
  const value:unknown=JSON.parse(raw);
  if(!value || typeof value!=='object') throw new Error('Invalid server event');
  const e=value as Record<string,unknown>;
- const names=['NOTIFICATION_CREATED','MANAGER_MODE_PATCH','MANAGER_MODE_SUMMARY','PLAYER_RELEASED','FREE_AGENT_POOL_UPDATED','MANAGER_PLAYER_SOLD','SEASON_COMPLETED','LEAGUE_SHIELD_AWARDED','SEASON_BONUSES_AWARDED','NEXT_SEASON_STARTED','MANAGER_MODE_ENDED','BUYOUT_CREATED','BUYOUT_UPDATED','BUYOUT_ACCEPTED','BUYOUT_REJECTED','BUYOUT_COUNTERED','TEAM_BUDGET_UPDATED','NEGOTIATION_STARTED','NEGOTIATION_UPDATED','FREE_AGENT_OFFER_UPDATED','FREE_AGENT_ACCEPTED','FREE_AGENT_SIGNED','FREE_AGENT_SIGNED_ELSEWHERE','TRADE_CREATED','TRADE_UPDATED','PLAYER_TRANSFERRED','TRANSFER_WINDOW_OPENED','TRANSFER_WINDOW_CLOSED','MANAGER_MODE_STATE','MANAGER_MODE_INBOX','MANAGER_MODE_CREATED','MANAGER_MODE_UPDATED','MANAGER_MODE_DELETED','CONNECTED','ROOM_STATE','ROOM_UPDATED','MEMBER_JOINED','MEMBER_LEFT','PRESENCE_UPDATED','AUCTION_STARTED','PLAYER_STARTED','BID_UPDATED','TIMER_EXTENDED','PLAYER_SOLD','PLAYER_UNSOLD','SKIP_VOTE_UPDATED','PLAYER_RECALLED','PLAYER_POOL_UPDATED','POOL_ADDITIONS_RELEASED','TEAM_UPDATED','RETENTION_STARTED','RETENTION_TURN_STARTED','RETENTION_PLAYER_RESERVED','RETENTION_PLAYER_RELEASED','RETENTION_TEAM_CONFIRMED','RETENTION_ALL_COMPLETED','RETENTION_FINALIZED','RETENTION_RESET','BUDGET_UPDATED','CREST_AUCTION_STARTED','CREST_STARTED','CREST_BID_UPDATED','CREST_TIMER_EXTENDED','CREST_SOLD','CREST_UNSOLD','CREST_INVENTORY_PROCESSED','CREST_BUYBACK_STARTED','CREST_BUYBACK_ENDED','CREST_BUYBACK_SKIPPED','CREST_AUCTION_COMPLETED','PLAYER_AUCTION_PHASE_STARTED','AUCTION_PAUSED','AUCTION_RESUMED','AUCTION_COMPLETED','COMMAND_ACK','BID_REJECTED','ERROR','PONG'];
+ const names=['CONNECTED','ROOM_STATE','ROOM_UPDATED','MEMBER_JOINED','MEMBER_LEFT','PRESENCE_UPDATED','AUCTION_STARTED','PLAYER_STARTED','BID_UPDATED','TIMER_EXTENDED','PLAYER_SOLD','PLAYER_UNSOLD','SKIP_VOTE_UPDATED','PLAYER_RECALLED','PLAYER_POOL_UPDATED','POOL_ADDITIONS_RELEASED','TEAM_UPDATED','RETENTION_STARTED','RETENTION_TURN_STARTED','RETENTION_PLAYER_RESERVED','RETENTION_PLAYER_RELEASED','RETENTION_TEAM_CONFIRMED','RETENTION_ALL_COMPLETED','RETENTION_FINALIZED','RETENTION_RESET','BUDGET_UPDATED','CREST_AUCTION_STARTED','CREST_STARTED','CREST_BID_UPDATED','CREST_TIMER_EXTENDED','CREST_SOLD','CREST_UNSOLD','CREST_INVENTORY_PROCESSED','CREST_BUYBACK_STARTED','CREST_BUYBACK_ENDED','CREST_BUYBACK_SKIPPED','CREST_AUCTION_COMPLETED','PLAYER_AUCTION_PHASE_STARTED','AUCTION_PAUSED','AUCTION_RESUMED','AUCTION_COMPLETED','COMMAND_ACK','BID_REJECTED','ERROR','PONG'];
  names.push('CUP_SETTINGS_UPDATED', 'CUP_ENABLED','CUP_QUALIFIERS_CONFIRMED','CUP_DRAW_COMPLETED','CUP_FIXTURE_UPDATED','CUP_GROUP_STANDINGS_UPDATED','CUP_SEMI_FINAL_READY','CUP_FINAL_READY','CUP_COMPLETED','TROPHY_AWARDED','FIXTURE_RESULT_UPDATED','FIXTURE_SCORERS_UPDATED','PLAYER_STATS_UPDATED','STANDINGS_UPDATED','SECRET_PLAYER_CLAIMED','SECRET_PLAYER_POOL_UPDATED','SECRET_PLAYER_REVEALED','SQUAD_UPDATED','FIXTURE_FORMAT_UPDATED','FIXTURES_GENERATED');
  if(typeof e.type!=='string'||!Number.isSafeInteger(e.sequence)||typeof e.serverTime!=='number'||!Number.isFinite(e.serverTime)||!e.payload||typeof e.payload!=='object') throw new Error('Invalid server envelope');
  // New informational signals during a rolling deployment are not corrupt state.
  if(!names.includes(e.type)) return null;
- if(e.type==='MANAGER_MODE_PATCH'){const p=e.payload as Record<string,unknown>;const c=p.changes as Record<string,unknown>|undefined;if(typeof p.tournamentId!=='string'||!Number.isSafeInteger(p.baseSequence)||!c||typeof c!=='object'||c.sequence!==e.sequence||(c.id!==undefined&&c.id!==p.tournamentId))throw new Error('Invalid tournament patch');}
- if(e.type==='MANAGER_MODE_STATE'){const p=e.payload as Record<string,unknown>;if(typeof p.id!=='string'||typeof p.sequence!=='number'||!Array.isArray(p.teams)||!Array.isArray(p.players)||!Array.isArray(p.fixtures)||!Array.isArray(p.standings))throw new Error('Invalid tournament snapshot');}
  if(e.type==='ROOM_STATE'){
   const p=e.payload as Record<string,unknown>;
   if(typeof p.roomCode!=='string'||typeof p.sequence!=='number'||!Array.isArray(p.teams)||!Array.isArray(p.players)||!p.settings||!p.currentUserTeam) throw new Error('Invalid room snapshot');
