@@ -45,8 +45,8 @@ export function startCrestAuction(room: Room, now: number, events: PendingEvent[
   requireThat(room.teams.length >= room.settings.minimumParticipants, 'NOT_ENOUGH_PARTICIPANTS', 'Not enough participants.');
   requireThat(!room.teams.some(isUnclaimed), 'RESTORE_TEAMS_UNCLAIMED', 'Every restored team needs a manager before the auction can start.', 409);
   const { crests } = loadCrestManifest();
-  const count = room.settings.crestAuction.crestCount;
-  requireThat(crests.length >= count, 'CREST_INVENTORY_TOO_SMALL', 'The crest manifest has fewer crests than requested.', 409);
+  // The inventory is always the full manifest (exactly 10 real crests); settings.crestCount is kept only so older rooms still load.
+  const count = crests.length;
   // Frozen copy: later manifest edits never change this room.
   const lots: CrestLot[] = crests.slice(0, count).map((c, i) => ({ id: c.id, name: c.name, imagePath: c.image, placeholder: c.placeholder,
     basePriceLakhs: CREST_BASE_LAKHS, order: i + 1, status: 'AVAILABLE', ownerTeamId: null, finalPriceLakhs: null, buyback: false }));

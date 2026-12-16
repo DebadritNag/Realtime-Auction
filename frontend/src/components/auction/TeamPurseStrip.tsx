@@ -5,6 +5,7 @@ import { ShieldCheck } from "lucide-react";
 import { Team } from "@/types";
 import { cn, formatCr } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui.store";
+import { TeamCrest } from "@/components/team/TeamCrest";
 
 export interface TeamPurseStripProps {
   teams: Team[];
@@ -34,7 +35,11 @@ export function TeamPurseStrip({ teams, currentTeamId, highestBidderTeamId, maxS
                 data-testid="purse-card"
                 data-team-id={team.id}
               >
-                <span className="auction-purse-badge" aria-hidden="true">{initials(team)}</span>
+                {team.crestEnabled ? (
+                  <span className="auction-purse-badge" data-testid="purse-crest"><TeamCrest team={team} size="sm" /></span>
+                ) : (
+                  <span className="auction-purse-badge" aria-hidden="true">{initials(team)}</span>
+                )}
                 <span className="auction-purse-body">
                   <span className="auction-purse-name">
                     {team.name}

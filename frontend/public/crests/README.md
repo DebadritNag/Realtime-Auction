@@ -1,11 +1,8 @@
 # Crest assets
+The Crest Auction inventory is exactly these 10 real club crests (PNG, transparent). Sources and licence notes: `CREDITS.md`.
 
-These are **custom placeholder shields** with invented, neutral names. They are not real club badges and must not be presented as official branding.
+`manifest.json` is the inventory. Order is the auction order. Ids are stable (`barcelona`, `real-madrid`, `bayern-munich`, `chelsea`, `arsenal`, `manchester-city`, `inter-milan`, `ac-milan`, `liverpool`, `psg`).
 
-## Add or replace a crest
-1. Put the image (`.svg`, `.png` or `.webp`) in this folder.
-2. Add or edit its entry in `manifest.json` (`id` unique, `name` 2-40 characters, `image` = `/crests/<file>`, `placeholder` true for custom art).
-3. Copy the same `manifest.json` to `backend/data/crests/manifest.json`. The backend reads its own copy and a test asserts both files are identical.
-4. Keep at least 15 entries (a room uses the first 10-15, as chosen by the host). Order in the manifest is the auction order.
+The backend reads its own copy at `backend/data/crests/manifest.json`; a test asserts both files are identical. The backend rejects a manifest that does not have exactly 10 entries or that marks an entry `placeholder: true`, so generated crests cannot be added silently. The host cannot add or replace crests from the UI.
 
-A room freezes its crest list when the host starts the crest auction. Later edits never change a room that already started.
+A room freezes its crest list when the host starts the crest auction. Rooms created before this change keep their old frozen lots; their missing images render the crest name instead of crashing.

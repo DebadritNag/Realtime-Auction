@@ -11,7 +11,7 @@ const manifest = JSON.parse(readFileSync(root + 'public/crests/manifest.json', '
 {
   const backend = readFileSync(root + '../backend/data/crests/manifest.json', 'utf8');
   expect(JSON.parse(backend)).toEqual(manifest);
-  expect(manifest.crests.length).toBeGreaterThanOrEqual(10);
+  expect(manifest.crests.length).toBe(10);
   for (const c of manifest.crests) expect(existsSync(root + 'public' + c.image), c.image).toBe(true);
   console.log('PASS: crest manifests are identical and all images exist');
 }
@@ -40,8 +40,8 @@ function Harness(){
  const snapshot=useMemo(()=>build(spec),[spec,nonce]);
  useLayoutEffect(()=>{useConnectionStore.setState({status:'SYNCED'});useAuctionStore.setState({snapshot,roomCode:'ABC234',serverTimeOffset:0});},[snapshot]);
  if(spec.mode==='lobby'){
-  const crest={enabled:true,crestCount:15,baseCrestPriceLakhs:50,incrementLakhs:5,phase:'LOBBY',inventoryProcessed:false,buyback:'NONE',inventory:[],active:null,
-   inventoryPreview:{label:'Custom placeholder crests (not real club logos)',total:15,crests:CRESTS.slice(0,spec.count??15).map((c,i)=>({id:c.id,name:c.name,imagePath:c.image,placeholder:true,basePriceLakhs:50,order:i+1}))}};
+  const crest={enabled:true,crestCount:10,baseCrestPriceLakhs:50,incrementLakhs:5,phase:'LOBBY',inventoryProcessed:false,buyback:'NONE',inventory:[],active:null,
+   inventoryPreview:{label:'Real football club crests',total:10,crests:CRESTS.slice(0,spec.count??10).map((c,i)=>({id:c.id,name:c.name,imagePath:c.image,placeholder:false,basePriceLakhs:50,order:i+1}))}};
   return <div style={{padding:16}}><CrestLobbyPanel roomCode="ABC234" crest={crest} isHost={spec.host!==false} canStart blockedReason={spec.blocked??null}/></div>;
  }
  const isHost=(spec.host??'t1')===(spec.viewer??'t1');
@@ -55,21 +55,21 @@ async function open(viewport) {
   await t.page.route('http://ui.test/crests/**', (r) => {
     const name = new URL(r.request().url()).pathname.split('/').pop();
     const file = root + 'public/crests/' + name;
-    return existsSync(file) ? r.fulfill({ contentType: 'image/svg+xml', body: readFileSync(file) }) : r.fulfill({ status: 404 });
+    return existsSync(file) ? r.fulfill({ contentType: name.endsWith('.png') ? 'image/png' : 'image/svg+xml', body: readFileSync(file) }) : r.fulfill({ status: 404 });
   });
   return t;
 }
 const show = (page, spec) => page.evaluate((s) => window.__show(s), spec);
 const commands = (page) => page.evaluate(() => window.commands);
 const clearCommands = (page) => page.evaluate(() => { window.commands.length = 0; });
-const LIVE = { crestId: 'crest-01', bid: 50, by: null, remainingMs: 90000 };
+const LIVE = { crestId: 'barcelona', bid: 50, by: null, remainingMs: 90000 };
 const [C1, C2, C3, C4] = manifest.crests;
 
 // ---- main flow at 1280x720 ----
 {
   const { browser, page, errors } = await open({ width: 1280, height: 720 });
   try {
-    await show(page, { phase: 'CREST_AUCTION', active: LIVE, lots: { 'crest-02': { status: 'SOLD', owner: 't2', price: 120 }, 'crest-03': { status: 'UNSOLD' } } });
+    await show(page, { phase: 'CREST_AUCTION', active: LIVE, lots: { 'real-madrid': { status: 'SOLD', owner: 't2', price: 120 }, 'bayern-munich': { status: 'UNSOLD' } } });
     const room = page.getByTestId('crest-room');
     await expect(room).toBeVisible();
     await expect(page.getByTestId('crest-phase')).toHaveText('CREST AUCTION');
@@ -81,7 +81,7 @@ const [C1, C2, C3, C4] = manifest.crests;
     await expect(page.getByTestId('crest-status')).toContainText('LIVE');
     await expect(page.getByTestId('crest-timer')).toContainText(/REMAINING\d+SEC/);
     await expect(page.getByTestId('crest-highest-bidder')).toContainText('No bids placed yet');
-    await expect(page.getByTestId('crest-placeholder-tag')).toContainText('placeholder');
+    await expect(page.getByTestId('crest-placeholder-tag')).toHaveCount(0);
     await expect(page.getByTestId('crest-stage').locator('img')).toHaveAttribute('src', C1.image);
     // Team overview: every team, purse in Cr with 2 decimals, crest status, bid status.
     const rows = page.getByTestId('crest-team-row');
@@ -96,17 +96,17 @@ const [C1, C2, C3, C4] = manifest.crests;
     await expect(rows.filter({ hasText: 'Gamma FC' }).getByTestId('crest-team-bid')).toHaveText('Can bid');
     // Inventory: four visually and semantically distinct states.
     const items = page.getByTestId('crest-inventory-item');
-    await expect(items).toHaveCount(12);
+    await expect(items).toHaveCount(10);
     const states = await items.evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-status')))].sort());
     expect(states).toEqual(['AVAILABLE', 'LIVE', 'SOLD', 'UNSOLD']);
     const bg = await items.evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute('data-status'), getComputedStyle(e).borderColor + '|' + getComputedStyle(e).backgroundColor])));
     expect(new Set(Object.values(bg)).size).toBe(4);
-    await expect(page.locator('[data-crest-id="crest-02"]')).toContainText('Beta FC');
+    await expect(page.locator('[data-crest-id="real-madrid"]')).toContainText('Beta FC');
     // Quick raise: 55 then 60 (server-confirmed state arrives in between).
     await clearCommands(page);
     await page.getByTestId('crest-quick-5').click();
-    expect(await commands(page)).toEqual([{ type: 'PLACE_CREST_BID', payload: { roomCode: 'ABC234', amountLakhs: 55, crestId: 'crest-01' } }]);
-    await show(page, { phase: 'CREST_AUCTION', active: { ...LIVE, bid: 55, by: 't3' }, lots: { 'crest-02': { status: 'SOLD', owner: 't2', price: 120 } } });
+    expect(await commands(page)).toEqual([{ type: 'PLACE_CREST_BID', payload: { roomCode: 'ABC234', amountLakhs: 55, crestId: 'barcelona' } }]);
+    await show(page, { phase: 'CREST_AUCTION', active: { ...LIVE, bid: 55, by: 't3' }, lots: { 'real-madrid': { status: 'SOLD', owner: 't2', price: 120 } } });
     await expect(page.getByTestId('crest-current-bid')).toHaveText('\u20B90.55 Cr');
     await expect(page.getByTestId('crest-highest-bidder')).toContainText('Gamma FC');
     await expect(page.getByTestId('crest-highest-bidder')).toContainText('@mgr_t3');
@@ -140,8 +140,8 @@ const [C1, C2, C3, C4] = manifest.crests;
 {
   const { browser, page, errors } = await open({ width: 1280, height: 720 });
   try {
-    const owned = { 'crest-02': { status: 'SOLD', owner: 't2', price: 120 } };
-    await show(page, { phase: 'CREST_AUCTION', viewer: 't2', host: 't1', active: { ...LIVE, crestId: 'crest-03', bid: 60, by: 't3' }, lots: owned });
+    const owned = { 'real-madrid': { status: 'SOLD', owner: 't2', price: 120 } };
+    await show(page, { phase: 'CREST_AUCTION', viewer: 't2', host: 't1', active: { ...LIVE, crestId: 'bayern-munich', bid: 60, by: 't3' }, lots: owned });
     await expect(page.getByTestId('crest-bid-min')).toBeDisabled();
     for (const d of [5, 10, 20, 50]) await expect(page.getByTestId('crest-quick-' + d)).toBeDisabled();
     await expect(page.getByTestId('crest-custom-input')).toBeDisabled();
@@ -153,23 +153,23 @@ const [C1, C2, C3, C4] = manifest.crests;
     await expect(page.getByTestId('crest-host-controls')).toHaveCount(0);
     await expect(page.getByTestId('continue-to-player-auction')).toHaveCount(0);
     // Activity feed: placed / raised / sold / acquired / unsold lines from persisted entries (newest first).
-    await show(page, { phase: 'CREST_AUCTION', viewer: 't1', active: { ...LIVE, crestId: 'crest-03', bid: 60, by: 't3' }, lots: { ...owned, 'crest-04': { status: 'UNSOLD' } },
+    await show(page, { phase: 'CREST_AUCTION', viewer: 't1', active: { ...LIVE, crestId: 'bayern-munich', bid: 60, by: 't3' }, lots: { ...owned, 'chelsea': { status: 'UNSOLD' } },
       activity: [
-        { kind: 'CREST_UNSOLD', crestId: 'crest-04', crestName: C4.name },
-        { kind: 'CREST_BID', crestId: 'crest-03', crestName: C3.name, teamName: 'Gamma FC', teamId: 't3', amountLakhs: 60 },
-        { kind: 'CREST_BID', crestId: 'crest-03', crestName: C3.name, teamName: 'Delta FC', teamId: 't4', amountLakhs: 55 },
-        { kind: 'CREST_SOLD', crestId: 'crest-02', crestName: C2.name, teamName: 'Beta FC', teamId: 't2', amountLakhs: 120 },
-        { kind: 'CREST_BID', crestId: 'crest-02', crestName: C2.name, teamName: 'Beta FC', teamId: 't2', amountLakhs: 120 },
-        { kind: 'CREST_BID', crestId: 'crest-02', crestName: C2.name, teamName: 'Gamma FC', teamId: 't3', amountLakhs: 115 },
+        { kind: 'CREST_UNSOLD', crestId: 'chelsea', crestName: C4.name },
+        { kind: 'CREST_BID', crestId: 'bayern-munich', crestName: C3.name, teamName: 'Gamma FC', teamId: 't3', amountLakhs: 60 },
+        { kind: 'CREST_BID', crestId: 'bayern-munich', crestName: C3.name, teamName: 'Delta FC', teamId: 't4', amountLakhs: 55 },
+        { kind: 'CREST_SOLD', crestId: 'real-madrid', crestName: C2.name, teamName: 'Beta FC', teamId: 't2', amountLakhs: 120 },
+        { kind: 'CREST_BID', crestId: 'real-madrid', crestName: C2.name, teamName: 'Beta FC', teamId: 't2', amountLakhs: 120 },
+        { kind: 'CREST_BID', crestId: 'real-madrid', crestName: C2.name, teamName: 'Gamma FC', teamId: 't3', amountLakhs: 115 },
       ] });
     const kinds = await page.getByTestId('crest-activity-entry').evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
     expect(kinds).toEqual(['UNSOLD', 'BID_RAISED', 'BID_PLACED', 'ACQUIRED', 'SOLD', 'BID_RAISED', 'BID_PLACED']);
     await expect(page.getByTestId('crest-activity-feed')).toContainText('Beta FC acquired');
     await expect(page.getByTestId('crest-activity-feed')).toContainText('went unsold');
     // Toasts only from backend events.
-    await page.evaluate(() => window.__event({ type: 'CREST_SOLD', roomId: 'room-1', sequence: 50, serverTime: Date.now(), payload: { crestId: 'crest-03', teamId: 't1', priceLakhs: 120, remainingBudgetCr: 98.8, crestSpentCr: 1.2 } }));
+    await page.evaluate(() => window.__event({ type: 'CREST_SOLD', roomId: 'room-1', sequence: 50, serverTime: Date.now(), payload: { crestId: 'bayern-munich', teamId: 't1', priceLakhs: 120, remainingBudgetCr: 98.8, crestSpentCr: 1.2 } }));
     await expect(page.getByText(`You acquired ${C3.name} for 120 Lakhs.`)).toBeVisible();
-    await page.evaluate(() => window.__event({ type: 'CREST_UNSOLD', roomId: 'room-1', sequence: 51, serverTime: Date.now(), payload: { crestId: 'crest-04' } }));
+    await page.evaluate(() => window.__event({ type: 'CREST_UNSOLD', roomId: 'room-1', sequence: 51, serverTime: Date.now(), payload: { crestId: 'chelsea' } }));
     await expect(page.getByText(`${C4.name} went unsold.`)).toBeVisible();
     expect(errors).toEqual([]);
   } finally { await browser.close(); }
@@ -180,7 +180,7 @@ const [C1, C2, C3, C4] = manifest.crests;
 {
   const { browser, page, errors } = await open({ width: 1280, height: 900 });
   try {
-    const afterPass = { 'crest-02': { status: 'SOLD', owner: 't2', price: 120 }, 'crest-03': { status: 'UNSOLD' }, 'crest-04': { status: 'UNSOLD' } };
+    const afterPass = { 'real-madrid': { status: 'SOLD', owner: 't2', price: 120 }, 'bayern-munich': { status: 'UNSOLD' }, 'chelsea': { status: 'UNSOLD' } };
     // Decision point: host sees START / SKIP, a normal team only waits.
     await show(page, { phase: 'CREST_AUCTION', inventoryProcessed: true, lots: afterPass });
     await expect(page.getByTestId('crest-host-controls')).toBeVisible();
@@ -198,7 +198,7 @@ const [C1, C2, C3, C4] = manifest.crests;
     await expect(page.getByTestId('start-crest-buyback')).toHaveCount(0);
     await expect(page.getByTestId('crest-host-waiting')).toBeVisible();
     // Buyback live: eligible team can bid, crest owner cannot; host can end it.
-    const buyback = { phase: 'CREST_BUYBACK', inventoryProcessed: true, buyback: 'ACTIVE', active: { crestId: 'crest-03', bid: 50, by: null }, lots: { ...afterPass, 'crest-03': { status: 'UNSOLD', buyback: true }, 'crest-04': { status: 'UNSOLD', buyback: true } } };
+    const buyback = { phase: 'CREST_BUYBACK', inventoryProcessed: true, buyback: 'ACTIVE', active: { crestId: 'bayern-munich', bid: 50, by: null }, lots: { ...afterPass, 'bayern-munich': { status: 'UNSOLD', buyback: true }, 'chelsea': { status: 'UNSOLD', buyback: true } } };
     await show(page, { ...buyback, viewer: 't3', host: 't1' });
     await expect(page.getByTestId('crest-phase')).toHaveText('CREST BUYBACK');
     await expect(page.getByTestId('crest-bid-min')).toBeEnabled();
@@ -214,7 +214,7 @@ const [C1, C2, C3, C4] = manifest.crests;
     // Before CREST_COMPLETE there is no continue button, even for the host.
     await expect(page.getByTestId('continue-to-player-auction')).toHaveCount(0);
     // Complete overview.
-    const complete = { phase: 'CREST_COMPLETE', inventoryProcessed: true, buyback: 'ENDED', lots: { 'crest-02': { status: 'SOLD', owner: 't2', price: 120 }, 'crest-03': { status: 'SOLD', owner: 't3', price: 95, buyback: true }, 'crest-04': { status: 'UNSOLD' } } };
+    const complete = { phase: 'CREST_COMPLETE', inventoryProcessed: true, buyback: 'ENDED', lots: { 'real-madrid': { status: 'SOLD', owner: 't2', price: 120 }, 'bayern-munich': { status: 'SOLD', owner: 't3', price: 95, buyback: true }, 'chelsea': { status: 'UNSOLD' } } };
     await show(page, { ...complete, viewer: 't1', host: 't1' });
     await expect(page.getByTestId('crest-phase')).toHaveText('CREST AUCTION COMPLETE');
     const cards = page.getByTestId('crest-complete-team');
@@ -247,7 +247,7 @@ const [C1, C2, C3, C4] = manifest.crests;
 {
   const { browser, page, errors } = await open({ width: 1280, height: 720 });
   try {
-    const mid = { phase: 'CREST_AUCTION', viewer: 't4', host: 't1', active: { crestId: 'crest-05', bid: 70, by: 't3', remainingMs: 7000, bidCount: 5 }, lots: { 'crest-02': { status: 'SOLD', owner: 't2', price: 120 } } };
+    const mid = { phase: 'CREST_AUCTION', viewer: 't4', host: 't1', active: { crestId: 'arsenal', bid: 70, by: 't3', remainingMs: 7000, bidCount: 5 }, lots: { 'real-madrid': { status: 'SOLD', owner: 't2', price: 120 } } };
     await show(page, { phase: 'CREST_AUCTION', viewer: 't4', host: 't1' });
     await show(page, mid); // simulates refresh/reconnect: the component restarts from the server snapshot only
     await expect(page.getByTestId('crest-name')).toHaveText(manifest.crests[4].name);
@@ -268,15 +268,14 @@ const [C1, C2, C3, C4] = manifest.crests;
 {
   const { browser, page, errors } = await open({ width: 1280, height: 900 });
   try {
-    await show(page, { mode: 'lobby', count: 15 });
-    await expect(page.getByTestId('crest-preview-item')).toHaveCount(15);
-    await expect(page.getByTestId('crest-preview-item').first()).toContainText('Custom placeholder');
-    await expect(page.getByTestId('crest-preview-label')).toContainText('not real club logos');
+    await show(page, { mode: 'lobby', count: 10 });
+    await expect(page.getByTestId('crest-preview-item')).toHaveCount(10);
+    await expect(page.getByTestId('crest-preview-item').first()).not.toContainText('placeholder');
     await clearCommands(page);
     await page.getByTestId('start-crest-auction').click();
     expect(await commands(page)).toEqual([{ type: 'START_CREST_AUCTION', payload: { roomCode: 'ABC234' } }]);
-    await show(page, { mode: 'lobby', count: 12, host: false });
-    await expect(page.getByTestId('crest-preview-item')).toHaveCount(12);
+    await show(page, { mode: 'lobby', count: 10, host: false });
+    await expect(page.getByTestId('crest-preview-item')).toHaveCount(10);
     await expect(page.getByTestId('start-crest-auction')).toHaveCount(0);
     await expect(page.getByTestId('crest-waiting-for-host')).toBeVisible();
     await show(page, { mode: 'lobby', blocked: 'At least 2 teams must join first.' });
@@ -314,7 +313,7 @@ createRoot(document.getElementById('root')).render(<CreateRoomPage/>);
       await page.getByTestId('player-database-fc27').click();
       await expect(page.getByTestId('player-database-fc27')).toHaveAttribute('aria-pressed', 'true');
       await page.getByRole('button', { name: /create room/i }).click();
-      await expect.poll(() => page.evaluate(() => window.dto?.crestAuction)).toEqual({ enabled: false, crestCount: 12 });
+      await expect.poll(() => page.evaluate(() => window.dto?.crestAuction)).toEqual({ enabled: false, crestCount: 10 });
       expect(await page.evaluate(() => window.dto.playerPoolSource)).toBe('FC27');
     } finally { await browser.close(); }
   }
@@ -322,10 +321,10 @@ createRoot(document.getElementById('root')).render(<CreateRoomPage/>);
   try {
     await page.getByTestId('crest-toggle').check({ force: true });
     await expect(page.getByTestId('crest-config')).toContainText('50 Lakhs');
-    await page.getByTestId('crest-count').selectOption('14');
+    await expect(page.getByTestId('crest-count')).toContainText('10');
     await page.getByTestId('player-database-fc26').click();
     await page.getByRole('button', { name: /create room/i }).click();
-    await expect.poll(() => page.evaluate(() => window.dto?.crestAuction)).toEqual({ enabled: true, crestCount: 14 });
+    await expect.poll(() => page.evaluate(() => window.dto?.crestAuction)).toEqual({ enabled: true, crestCount: 10 });
     expect(await page.evaluate(() => window.dto.playerPoolSource)).toBe('FC26');
     expect(errors).toEqual([]);
   } finally { await browser.close(); }
@@ -336,10 +335,10 @@ createRoot(document.getElementById('root')).render(<CreateRoomPage/>);
 for (const [width, height] of [[1024, 500], [1280, 720], [375, 812]]) {
   const { browser, page, errors } = await open({ width, height });
   try {
-    const live = { phase: 'CREST_AUCTION', viewer: 't1', host: 't1', active: { crestId: 'crest-01', bid: 75, by: 't3', remainingMs: 9000, bidCount: 6 },
-      lots: { 'crest-02': { status: 'SOLD', owner: 't2', price: 120 }, 'crest-03': { status: 'UNSOLD' }, 'crest-04': { status: 'SOLD', owner: 't4', price: 55 } },
-      activity: [{ kind: 'CREST_BID', crestId: 'crest-01', crestName: C1.name, teamName: 'Gamma FC', teamId: 't3', amountLakhs: 75 }, { kind: 'CREST_BID', crestId: 'crest-01', crestName: C1.name, teamName: 'Delta FC', teamId: 't4', amountLakhs: 70 },
-        { kind: 'CREST_SOLD', crestId: 'crest-04', crestName: C4.name, teamName: 'Delta FC', teamId: 't4', amountLakhs: 55 }, { kind: 'CREST_UNSOLD', crestId: 'crest-03', crestName: C3.name }] };
+    const live = { phase: 'CREST_AUCTION', viewer: 't1', host: 't1', active: { crestId: 'barcelona', bid: 75, by: 't3', remainingMs: 9000, bidCount: 6 },
+      lots: { 'real-madrid': { status: 'SOLD', owner: 't2', price: 120 }, 'bayern-munich': { status: 'UNSOLD' }, 'chelsea': { status: 'SOLD', owner: 't4', price: 55 } },
+      activity: [{ kind: 'CREST_BID', crestId: 'barcelona', crestName: C1.name, teamName: 'Gamma FC', teamId: 't3', amountLakhs: 75 }, { kind: 'CREST_BID', crestId: 'barcelona', crestName: C1.name, teamName: 'Delta FC', teamId: 't4', amountLakhs: 70 },
+        { kind: 'CREST_SOLD', crestId: 'chelsea', crestName: C4.name, teamName: 'Delta FC', teamId: 't4', amountLakhs: 55 }, { kind: 'CREST_UNSOLD', crestId: 'bayern-munich', crestName: C3.name }] };
     await show(page, live);
     await expect(page.getByTestId('crest-room')).toBeVisible();
     await page.waitForTimeout(200);
@@ -348,12 +347,12 @@ for (const [width, height] of [[1024, 500], [1280, 720], [375, 812]]) {
     await expect(page.getByTestId('crest-quick-5')).toBeVisible();
     await page.screenshot({ path: SHOTS + `crest-${width}x${height}.png`, fullPage: true });
     await show(page, { phase: 'CREST_COMPLETE', viewer: 't1', host: 't1', inventoryProcessed: true, buyback: 'SKIPPED',
-      lots: { 'crest-02': { status: 'SOLD', owner: 't2', price: 120 }, 'crest-04': { status: 'SOLD', owner: 't4', price: 55 }, 'crest-03': { status: 'UNSOLD' } } });
+      lots: { 'real-madrid': { status: 'SOLD', owner: 't2', price: 120 }, 'chelsea': { status: 'SOLD', owner: 't4', price: 55 }, 'bayern-munich': { status: 'UNSOLD' } } });
     await expect(page.getByTestId('continue-to-player-auction')).toBeVisible();
     await page.waitForTimeout(200);
     expect(await noHorizontalScroll(page)).toBe(true);
     await page.screenshot({ path: SHOTS + `crest-complete-${width}x${height}.png`, fullPage: true });
-    await show(page, { mode: 'lobby', count: 15 });
+    await show(page, { mode: 'lobby', count: 10 });
     await page.waitForTimeout(100);
     expect(await noHorizontalScroll(page)).toBe(true);
     if (width === 375 || width === 1280) await page.screenshot({ path: SHOTS + `crest-lobby-${width}x${height}.png`, fullPage: true });

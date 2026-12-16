@@ -7,6 +7,7 @@ import { useAuctionTimer } from "@/hooks/useAuctionTimer";
 import { CurrentBid } from "@/components/auction/CurrentBid";
 import { AuctionTimer } from "@/components/auction/AuctionTimer";
 import { AuctionControls } from "@/components/auction/AuctionControls";
+import { TeamMark } from "@/components/team/TeamCrest";
 import type { ConnectionStateStatus } from "@/stores/connection.store";
 import type { Team } from "@/types";
 import { formatCr, formatTimeSeconds } from "@/lib/utils";
@@ -78,7 +79,7 @@ export function CompactBidBar({ connectionStatus, onBack }: { connectionStatus: 
       {activePlayer ? (
         <>
           <span className="auction-compact-bid" data-testid="compact-bid">{formatCr(currentBid)}</span>
-          <span className="auction-compact-bidder">{highestBidder ? highestBidder.name : "No bids yet"}</span>
+          <span className="auction-compact-bidder">{highestBidder ? <><TeamMark teamId={highestBidder.id} teamName={highestBidder.name} />{highestBidder.name}</> : "No bids yet"}</span>
           <span className="auction-compact-timer" data-testid="compact-timer">{endsAt || paused ? formatTimeSeconds(seconds) + "s" : "--"}</span>
         </>
       ) : null}

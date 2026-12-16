@@ -18,13 +18,13 @@ const teamDTO = (t, spentLakhs) => ({
  */
 export function build(spec = {}) {
   const now = Date.now();
-  const count = spec.count ?? 12;
+  const count = spec.count ?? 10;
   const phase = spec.phase ?? 'CREST_AUCTION';
   const viewer = spec.viewer ?? 't1';
   const lots = CRESTS.slice(0, count).map((c, i) => {
     const o = spec.lots?.[c.id] ?? {};
     const live = spec.active?.crestId === c.id;
-    return { id: c.id, name: c.name, imagePath: c.image, placeholder: true, order: i + 1, basePriceLakhs: 50,
+    return { id: c.id, name: c.name, imagePath: c.image, placeholder: false, order: i + 1, basePriceLakhs: 50,
       status: live ? 'LIVE' : o.status ?? 'AVAILABLE', ownerTeamId: o.owner ?? null, finalPriceLakhs: o.price ?? null, buyback: o.buyback === true };
   });
   const spent = Object.fromEntries(TEAMS.map((t) => [t.id, 0]));
@@ -42,7 +42,7 @@ export function build(spec = {}) {
   const nextMin = activeDTO ? activeDTO.minimumNextBidLakhs : 50;
   const canBid = !!(activeDTO && !crestOf[viewer] && activeDTO.highestBidderTeamId !== viewer && nextMin <= me);
   const teams = TEAMS.map((t) => ({ ...teamDTO(t, spent[t.id]), crestId: crestOf[t.id] ?? null,
-    crest: crestOf[t.id] ? { id: crestOf[t.id], name: lots.find((l) => l.id === crestOf[t.id]).name, imagePath: lots.find((l) => l.id === crestOf[t.id]).imagePath, placeholder: true } : null }));
+    crest: crestOf[t.id] ? { id: crestOf[t.id], name: lots.find((l) => l.id === crestOf[t.id]).name, imagePath: lots.find((l) => l.id === crestOf[t.id]).imagePath, placeholder: false } : null }));
   const crestAuction = {
     enabled: true, crestCount: count, baseCrestPriceLakhs: 50, incrementLakhs: 5, phase, inventoryProcessed: spec.inventoryProcessed ?? false, buyback: spec.buyback ?? 'NONE',
     inventoryPreview: null, inventory: lots, active: activeDTO, nextCrestAt: null,

@@ -5,13 +5,13 @@ import { crestFixture } from './crest-helpers.js';
 import { fixture } from './helpers.js';
 
 describe('crest auction: start and bidding rules', () => {
-  it('start freezes 12 crests at 50 Lakhs, first LIVE, host only', async () => {
+  it('start freezes 10 crests at 50 Lakhs, first LIVE, host only', async () => {
     const f = await crestFixture();
     await expect(f.command('START_CREST_AUCTION', 'alice')).rejects.toMatchObject({ code: 'HOST_REQUIRED' });
     await f.start();
     const c = await f.crest();
     expect(c.phase).toBe('CREST_AUCTION');
-    expect(c.crests).toHaveLength(12);
+    expect(c.crests).toHaveLength(10);
     expect(c.crests.every(l => l.basePriceLakhs === 50)).toBe(true);
     expect(c.crests[0]!.status).toBe('LIVE');
     expect(c.crests.slice(1).every(l => l.status === 'AVAILABLE')).toBe(true);
@@ -46,7 +46,7 @@ describe('crest auction: start and bidding rules', () => {
     await f.start();
     await f.bid('alice', 50);
     await expect(f.bid('alice', 55)).rejects.toMatchObject({ code: 'ALREADY_HIGHEST_BIDDER' });
-    await expect(f.bid('bob', 55, { crestId: 'crest-02' })).rejects.toMatchObject({ code: 'STALE_STATE' });
+    await expect(f.bid('bob', 55, { crestId: 'real-madrid' })).rejects.toMatchObject({ code: 'STALE_STATE' });
     await expect(f.bid('bob', 55, { expectedSequence: 1 })).rejects.toMatchObject({ code: 'STALE_STATE' });
     await expect(f.bid('mallory', 55)).rejects.toMatchObject({ code: 'NOT_ROOM_MEMBER' });
   });
@@ -92,12 +92,12 @@ describe('crest auction: settling, purse and ownership', () => {
     await f.sell('alice', 120);
     const room = await f.state();
     const alice = room.teams.find(t => t.userId === 'alice')!;
-    expect(alice).toMatchObject({ crestId: 'crest-01', crestSpentLakhs: 120, spentUnits: 0, playerIds: [] });
+    expect(alice).toMatchObject({ crestId: 'barcelona', crestSpentLakhs: 120, spentUnits: 0, playerIds: [] });
     expect(room.purchases).toHaveLength(0);
     expect(room.crestAuction!.crests[0]).toMatchObject({ status: 'SOLD', ownerTeamId: alice.id, finalPriceLakhs: 120 });
     const dto = roomState(room, 'alice', f.clock.now()).teams.find(t => t.id === alice.id)!;
     expect(dto).toMatchObject({ initialPurseCr: 100, crestSpentCr: 1.2, playerSpentCr: 0, spentCr: 0, remainingBudgetCr: 98.8, playersOwned: 0,
-      crestId: 'crest-01', crestEnabled: true, crest: { id: 'crest-01', name: expect.any(String), imagePath: '/crests/crest-01.svg' } });
+      crestId: 'barcelona', crestEnabled: true, crest: { id: 'barcelona', name: expect.any(String), imagePath: '/crests/barcelona.png' } });
     const other = roomState(room, 'alice', f.clock.now()).teams.find(t => t.userId === 'bob')!;
     expect(other).toMatchObject({ crest: null, crestId: null, remainingBudgetCr: 100 });
   });
@@ -150,7 +150,7 @@ describe('crest auction: settling, purse and ownership', () => {
     bad.teams.find(t => t.userId === 'alice')!.crestSpentLakhs = 105;
     expect(() => assertRoom(bad)).toThrow();
     const dup = structuredClone(room);
-    dup.teams.find(t => t.userId === 'bob')!.crestId = 'crest-01';
+    dup.teams.find(t => t.userId === 'bob')!.crestId = 'barcelona';
     expect(() => assertRoom(dup)).toThrow();
     expect(() => assertRoom(room)).not.toThrow();
   });
@@ -183,7 +183,7 @@ describe('crest auction: settling, purse and ownership', () => {
     const { roomSummary, ongoingStatus } = await import('../src/modules/rooms/room-summary.js');
     const room = await f.state();
     expect(ongoingStatus(room)).toBe('CREST_AUCTION');
-    expect(roomSummary(room, 'alice', f.clock.now())).toMatchObject({ resumePath: `/room/${room.code}/crest`, crest: { phase: 'CREST_AUCTION', soldCount: 0, total: 12 } });
+    expect(roomSummary(room, 'alice', f.clock.now())).toMatchObject({ resumePath: `/room/${room.code}/crest`, crest: { phase: 'CREST_AUCTION', soldCount: 0, total: 10 } });
     const dto = roomState(room, 'alice', f.clock.now()).crestAuction!;
     expect(dto.activity[0]).toMatchObject({ kind: 'CREST_BID', amountLakhs: 50 });
     expect(dto.viewer.canBid).toBe(false);

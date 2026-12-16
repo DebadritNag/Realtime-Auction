@@ -1,111 +1,76 @@
 {
     "version":  1,
-    "label":  "Custom placeholder crests (not real club logos)",
+    "label":  "Real football club crests (see CREDITS.md)",
     "crests":  [
                    {
-                       "id":  "crest-01",
-                       "name":  "Northgate",
-                       "image":  "/crests/crest-01.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
+                       "id":  "barcelona",
+                       "name":  "FC Barcelona",
+                       "image":  "/crests/barcelona.png",
+                       "placeholder":  false,
+                       "source":  "wikipedia-en"
                    },
                    {
-                       "id":  "crest-02",
-                       "name":  "Riverside",
-                       "image":  "/crests/crest-02.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
+                       "id":  "real-madrid",
+                       "name":  "Real Madrid",
+                       "image":  "/crests/real-madrid.png",
+                       "placeholder":  false,
+                       "source":  "wikipedia-en"
                    },
                    {
-                       "id":  "crest-03",
-                       "name":  "Harbour",
-                       "image":  "/crests/crest-03.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
+                       "id":  "bayern-munich",
+                       "name":  "Bayern Munich",
+                       "image":  "/crests/bayern-munich.png",
+                       "placeholder":  false,
+                       "source":  "wikimedia-commons"
                    },
                    {
-                       "id":  "crest-04",
-                       "name":  "Ironwood",
-                       "image":  "/crests/crest-04.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
+                       "id":  "chelsea",
+                       "name":  "Chelsea",
+                       "image":  "/crests/chelsea.png",
+                       "placeholder":  false,
+                       "source":  "wikipedia-en"
                    },
                    {
-                       "id":  "crest-05",
-                       "name":  "Summit",
-                       "image":  "/crests/crest-05.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
+                       "id":  "arsenal",
+                       "name":  "Arsenal",
+                       "image":  "/crests/arsenal.png",
+                       "placeholder":  false,
+                       "source":  "wikipedia-en"
                    },
                    {
-                       "id":  "crest-06",
-                       "name":  "Meadow",
-                       "image":  "/crests/crest-06.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
+                       "id":  "manchester-city",
+                       "name":  "Manchester City",
+                       "image":  "/crests/manchester-city.png",
+                       "placeholder":  false,
+                       "source":  "wikipedia-en"
                    },
                    {
-                       "id":  "crest-07",
-                       "name":  "Foxglen",
-                       "image":  "/crests/crest-07.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
+                       "id":  "inter-milan",
+                       "name":  "Inter Milan",
+                       "image":  "/crests/inter-milan.png",
+                       "placeholder":  false,
+                       "source":  "wikimedia-commons"
                    },
                    {
-                       "id":  "crest-08",
-                       "name":  "Stonebridge",
-                       "image":  "/crests/crest-08.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
+                       "id":  "ac-milan",
+                       "name":  "AC Milan",
+                       "image":  "/crests/ac-milan.png",
+                       "placeholder":  false,
+                       "source":  "wikimedia-commons"
                    },
                    {
-                       "id":  "crest-09",
-                       "name":  "Redcliff",
-                       "image":  "/crests/crest-09.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
+                       "id":  "liverpool",
+                       "name":  "Liverpool",
+                       "image":  "/crests/liverpool.png",
+                       "placeholder":  false,
+                       "source":  "wikipedia-en"
                    },
                    {
-                       "id":  "crest-10",
-                       "name":  "Bluewater",
-                       "image":  "/crests/crest-10.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
-                   },
-                   {
-                       "id":  "crest-11",
-                       "name":  "Goldcrest",
-                       "image":  "/crests/crest-11.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
-                   },
-                   {
-                       "id":  "crest-12",
-                       "name":  "Silverleaf",
-                       "image":  "/crests/crest-12.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
-                   },
-                   {
-                       "id":  "crest-13",
-                       "name":  "Highmoor",
-                       "image":  "/crests/crest-13.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
-                   },
-                   {
-                       "id":  "crest-14",
-                       "name":  "Oakridge",
-                       "image":  "/crests/crest-14.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
-                   },
-                   {
-                       "id":  "crest-15",
-                       "name":  "Westvale",
-                       "image":  "/crests/crest-15.svg",
-                       "placeholder":  true,
-                       "source":  "custom-placeholder"
+                       "id":  "psg",
+                       "name":  "Paris Saint-Germain",
+                       "image":  "/crests/psg.png",
+                       "placeholder":  false,
+                       "source":  "wikipedia-en"
                    }
                ]
 }

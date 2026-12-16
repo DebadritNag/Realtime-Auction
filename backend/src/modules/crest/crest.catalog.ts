@@ -7,8 +7,10 @@ export const manifestSchema = z.object({
   crests: z.array(z.object({
     id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,40}$/), name: z.string().trim().min(2).max(40),
     image: z.string().regex(/^\/crests\/[A-Za-z0-9._-]+\.(svg|png|webp)$/), placeholder: z.boolean(), source: z.string().max(60).optional(),
-  }).strict()).min(10).max(60),
+  }).strict()).length(10),
 }).strict().superRefine((m, ctx) => {
+  // The inventory is the 10 real club crests; generated/placeholder art is not allowed.
+  if (m.crests.some(c => c.placeholder)) ctx.addIssue({ code: 'custom', message: 'Placeholder crests are not allowed' });
   const ids = m.crests.map(c => c.id);
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Duplicate crest id' });
   const names = m.crests.map(c => c.name.toLowerCase());

@@ -41,7 +41,7 @@ describe('crest phases survive a restart', () => {
     expect(after.sequence).toBe(before.sequence);
     expect(after.crestAuction).toEqual(before.crestAuction);
     const dto = roomState(after, 'bob', f.clock.now()).crestAuction!;
-    expect(dto.active).toMatchObject({ crestId: 'crest-01', currentBidLakhs: 65, endsAt: before.crestAuction!.active!.endsAt });
+    expect(dto.active).toMatchObject({ crestId: 'barcelona', currentBidLakhs: 65, endsAt: before.crestAuction!.active!.endsAt });
     expect(dto.recentBids).toHaveLength(1);
     expect(ongoingStatus(after)).toBe('CREST_AUCTION');
     expect(roomSummary(after, 'bob', f.clock.now()).resumePath).toBe(`/room/${after.code}/crest`);
@@ -61,7 +61,7 @@ describe('crest phases survive a restart', () => {
     expect(before.crestAuction!.nextCrestAt).not.toBeNull();
     const r = await restart(f, repository);
     await fireTimer(f, before.crestAuction!.nextCrestAt!);
-    expect((await r.state()).crestAuction!.active!.crestId).toBe('crest-02');
+    expect((await r.state()).crestAuction!.active!.crestId).toBe('real-madrid');
     r.timers.close();
   });
   it('buyback live: restored and the timer resolves the buyback lot', async () => {
@@ -76,7 +76,7 @@ describe('crest phases survive a restart', () => {
     expect((await r.state()).crestAuction).toEqual(before.crestAuction);
     await fireTimer(f, before.crestAuction!.active!.endsAt);
     const c = (await r.state()).crestAuction!;
-    expect(c.crests.find(l => l.id === 'crest-03')).toMatchObject({ status: 'SOLD', finalPriceLakhs: 60 });
+    expect(c.crests.find(l => l.id === 'bayern-munich')).toMatchObject({ status: 'SOLD', finalPriceLakhs: 60 });
     expect(c.phase).toBe('CREST_COMPLETE');
     r.timers.close();
   });
@@ -110,7 +110,7 @@ describe('crest phases survive a restart', () => {
     const running = await r2.state();
     expect(running).toMatchObject({ status: 'RUNNING', crestAuction: { phase: 'PLAYER_AUCTION' } });
     expect(running.active).not.toBeNull();
-    expect(running.teams.find(t => t.userId === 'alice')).toMatchObject({ crestId: 'crest-02', crestSpentLakhs: 120 });
+    expect(running.teams.find(t => t.userId === 'alice')).toMatchObject({ crestId: 'real-madrid', crestSpentLakhs: 120 });
     r.timers.close(); r2.timers.close();
   });
   it('REJOIN-style reads return the crest state for every member', async () => {
@@ -118,8 +118,8 @@ describe('crest phases survive a restart', () => {
     await f.start();
     for (const user of ['host', 'alice', 'bob']) {
       const dto = roomState(await f.state(), user, f.clock.now()).crestAuction!;
-      expect(dto).toMatchObject({ enabled: true, phase: 'CREST_AUCTION', active: { crestId: 'crest-01' } });
-      expect(dto.inventory).toHaveLength(12);
+      expect(dto).toMatchObject({ enabled: true, phase: 'CREST_AUCTION', active: { crestId: 'barcelona' } });
+      expect(dto.inventory).toHaveLength(10);
     }
   });
 });

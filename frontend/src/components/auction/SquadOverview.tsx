@@ -3,6 +3,7 @@
 import React from "react";
 import { ShieldCheck, Gavel } from "lucide-react";
 import { Team } from "@/types";
+import { TeamCrest } from "@/components/team/TeamCrest";
 import { UnderdogTag } from "@/components/shared/UnderdogTag";
 import { cn, formatCr, restoredPriceLabel } from "@/lib/utils";
 
@@ -45,7 +46,7 @@ export function SquadOverview({ teams, currentTeamId, maxSquadSize, mode }: Squa
         return (
           <article key={team.id} className="squad-card" data-testid="squad-card" data-team-id={team.id}>
             <header>
-              <h3>{team.name}{team.isCurrentUser || team.id === currentTeamId ? <em>You</em> : null}</h3>
+              <h3>{team.crestEnabled ? <TeamCrest team={team} size="xs" className="mr-1 align-middle" /> : null}{team.name}{team.isCurrentUser || team.id === currentTeamId ? <em>You</em> : null}</h3>
               <span className="squad-purse" data-testid="squad-purse">{formatCr(team.budgetRemaining)}</span>
             </header>
             <dl className="squad-facts">

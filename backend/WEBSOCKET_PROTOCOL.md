@@ -187,7 +187,7 @@ Command RELEASE_POOL_ADDITIONS (host): payload {roomCode, playerIds?}. Omitting 
 ROOM_STATE additions: players[].poolMeta {poolStatus:"PENDING",importBatchId,importedAt,importedBy,sourceFile,sourceCategory,release}, playerQueueSummary.heldAdditions, and poolAdditions {pendingCount,followCount,heldCount,held:[{playerId,potId}],batches:[{batchId,at,addedCount,addedPlayerIds,categoryCounts,heldCount,sourceFile,importedBy,totalRecords,skippedCount,rejectedCount}]}. Host viewers also get skipped and rejected lists per batch.
 ## Crest auction (pre-player-auction)
 
-Optional phase enabled by `settings.crestAuction = { enabled, crestCount (10..15, default 12) }` (default OFF, identical for every participant, host-changeable only in the lobby before the crest auction starts; afterwards `CREST_SETTINGS_LOCKED`). When OFF the flow is unchanged. `room.status` stays `LOBBY` during the crest phases; the authoritative sub-phase is `crestAuction.phase`: `LOBBY -> CREST_AUCTION -> CREST_BUYBACK (optional) -> CREST_COMPLETE -> PLAYER_AUCTION`. With crest ON, `START_AUCTION` is rejected (`CREST_AUCTION_PENDING`); the host uses `CONTINUE_TO_PLAYER_AUCTION`.
+Optional phase enabled by `settings.crestAuction = { enabled, crestCount (accepted 10..15 only so older rooms load, default 10; the inventory is always the 10 real club crests) }` (default OFF, identical for every participant, host-changeable only in the lobby before the crest auction starts; afterwards `CREST_SETTINGS_LOCKED`). When OFF the flow is unchanged. `room.status` stays `LOBBY` during the crest phases; the authoritative sub-phase is `crestAuction.phase`: `LOBBY -> CREST_AUCTION -> CREST_BUYBACK (optional) -> CREST_COMPLETE -> PLAYER_AUCTION`. With crest ON, `START_AUCTION` is rejected (`CREST_AUCTION_PENDING`); the host uses `CONTINUE_TO_PLAYER_AUCTION`.
 
 Money: crest prices are integer Lakhs (base 50, increment 5, 100 Lakhs = 1 Cr). The global unit (1 unit = 0.5 Cr) is unchanged; player bids stay in Cr/units and are validated against `floor(remainingLakhs / 50)` units. Crest spend never enters `spentUnits`, `purchases` or the squad.
 
@@ -195,7 +195,7 @@ Money: crest prices are integer Lakhs (base 50, increment 5, 100 Lakhs = 1 Cr). 
 | Type | Who | Payload extra | Notes |
 |---|---|---|---|
 | `PLACE_CREST_BID` | any member | `amountLakhs` (int), `crestId?` | Rejections arrive as `BID_REJECTED` with `reason`: `CREST_PHASE_INVALID`, `NO_ACTIVE_CREST`, `TIMER_EXPIRED`, `STALE_STATE`, `CREST_ALREADY_OWNED`, `ALREADY_HIGHEST_BIDDER`, `INVALID_INCREMENT`, `BID_TOO_LOW` (`minimumNextBidLakhs`), `INSUFFICIENT_BUDGET`, `SQUAD_RESERVE_REQUIRED` |
-| `START_CREST_AUCTION` | host | none | Retention must be OFF or FINALIZED. Freezes the first `crestCount` manifest crests into the room. |
+| `START_CREST_AUCTION` | host | none | Retention must be OFF or FINALIZED. Freezes all 10 manifest crests (real club crests, see `frontend/public/crests/CREDITS.md`) into the room. |
 | `START_CREST_BUYBACK` | host | none | Only after the inventory is processed, with unsold crests and at least one team without a crest. |
 | `SKIP_CREST_BUYBACK` | host | none | Unsold crests stay unassigned; phase becomes `CREST_COMPLETE`. |
 | `END_CREST_BUYBACK` | host | none | Honors an accepted high bid on the live lot, leaves the rest unsold, phase `CREST_COMPLETE`. |

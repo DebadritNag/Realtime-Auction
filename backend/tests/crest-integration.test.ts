@@ -59,7 +59,7 @@ describe('crest rooms: results, recommendations, archive, Manager Mode', () => {
     await f.command('END_AUCTION');
     const results = calculateResults(await f.state());
     const alice = results.teams.find(t => t.name === 'Alice FC')!;
-    expect(alice).toMatchObject({ totalSpentCr: 10, crestSpentCr: 1.2, remainingBudgetCr: 88.8, crest: { id: 'crest-02' } });
+    expect(alice).toMatchObject({ totalSpentCr: 10, crestSpentCr: 1.2, remainingBudgetCr: 88.8, crest: { id: 'real-madrid' } });
     expect(results.totalSpendCr).toBe(10);
     expect(results.highestRemainingBudget!.name).not.toBe('Alice FC');
   });
@@ -136,7 +136,7 @@ describe('crest websocket delivery', () => {
       const types = feeds.get(user)!.map(e => e.type);
       expect(types).toContain('CREST_AUCTION_STARTED');
       expect(types).toContain('CREST_STARTED');
-      expect(feeds.get(user)!.find(e => e.type === 'CREST_BID_UPDATED')!.payload).toMatchObject({ crestId: 'crest-01', amountLakhs: 55, minimumNextBidLakhs: 60 });
+      expect(feeds.get(user)!.find(e => e.type === 'CREST_BID_UPDATED')!.payload).toMatchObject({ crestId: 'barcelona', amountLakhs: 55, minimumNextBidLakhs: 60 });
     }
   });
 });

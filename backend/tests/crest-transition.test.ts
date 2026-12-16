@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { roomState } from '../src/modules/rooms/room-state.js';
 import { crestFixture, type CrestFixture } from './crest-helpers.js';
 
-/** Alice buys crest-02 for 1.20 Cr; every other lot passes; the host skips the buyback. Phase CREST_COMPLETE. */
+/** Alice buys real-madrid for 1.20 Cr; every other lot passes; the host skips the buyback. Phase CREST_COMPLETE. */
 async function complete(f: CrestFixture) {
   await f.start();
   await f.pass();
@@ -37,7 +37,7 @@ describe('continue to the player auction', () => {
     expect(room.active).not.toBeNull();
     expect(room.teams.map(t => t.id)).toEqual(before.teams.map(t => t.id));
     const alice = roomState(room, 'alice', f.clock.now()).teams.find(t => t.userId === 'alice')!;
-    expect(alice).toMatchObject({ crestId: 'crest-02', crestSpentCr: 1.2, remainingBudgetCr: 98.8, initialPurseCr: 100 });
+    expect(alice).toMatchObject({ crestId: 'real-madrid', crestSpentCr: 1.2, remainingBudgetCr: 98.8, initialPurseCr: 100 });
     expect(await f.command('CONTINUE_TO_PLAYER_AUCTION', 'host', {}, 'go-1')).toEqual({ sequence: first.sequence, duplicate: true });
     await expect(f.command('CONTINUE_TO_PLAYER_AUCTION')).rejects.toBeTruthy();
     expect((await f.state()).sequence).toBe(room.sequence);
@@ -63,7 +63,7 @@ describe('continue to the player auction', () => {
     await f.command('PLACE_BID', 'alice', { amountCr: 10 });
     await f.expire();
     const alice = (await f.state()).teams.find(t => t.userId === 'alice')!;
-    expect(alice).toMatchObject({ spentUnits: 20, crestSpentLakhs: 120, crestId: 'crest-02' });
+    expect(alice).toMatchObject({ spentUnits: 20, crestSpentLakhs: 120, crestId: 'real-madrid' });
     const dto = roomState(await f.state(), 'alice', f.clock.now()).teams.find(t => t.userId === 'alice')!;
     expect(dto).toMatchObject({ playerSpentCr: 10, crestSpentCr: 1.2, remainingBudgetCr: 88.8, spentCr: 10, playersOwned: 1 });
   });
@@ -86,6 +86,6 @@ describe('continue to the player auction', () => {
     await f.command('END_AUCTION');
     const room = await f.state();
     expect(room.status).toBe('COMPLETED');
-    expect(room.teams.find(t => t.userId === 'alice')!.crestId).toBe('crest-02');
+    expect(room.teams.find(t => t.userId === 'alice')!.crestId).toBe('real-madrid');
   });
 });

@@ -4,6 +4,7 @@ import React from "react";
 import { CheckCircle2, CircleSlash, Clock3, Gavel, PauseCircle } from "lucide-react";
 import { PlayerAuctionCard } from "@/components/auction/PlayerAuctionCard";
 import { AcquisitionBadge } from "@/components/shared/AcquisitionBadge";
+import { TeamMark } from "@/components/team/TeamCrest";
 import type { Player, Team } from "@/types";
 import { formatCr } from "@/lib/utils";
 
@@ -35,9 +36,9 @@ export function PlayerStage({ player, status, currentBid, highestBidder, soldPri
         <span className="player-stage-chip" data-testid="player-stage-status"><Icon size={14} aria-hidden="true" /> {label}</span>
         {player ? (
           <span className="player-stage-summary" data-testid="player-stage-summary">
-            {status === "SOLD" && soldTo ? <>Sold to <strong>{soldTo}</strong> for <strong>{formatCr(soldPrice ?? currentBid)}</strong></> :
+            {status === "SOLD" && soldTo ? <>Sold to <strong><TeamMark teamName={soldTo} />{soldTo}</strong> for <strong>{formatCr(soldPrice ?? currentBid)}</strong></> :
              status === "UNSOLD" ? "No bids reached the reserve" :
-             highestBidder ? <>Highest bid <strong>{formatCr(currentBid)}</strong> by <strong>{highestBidder.name}</strong></> :
+             highestBidder ? <>Highest bid <strong>{formatCr(currentBid)}</strong> by <strong><TeamMark teamId={highestBidder.id} teamName={highestBidder.name} />{highestBidder.name}</strong></> :
              <>Base price <strong>{formatCr(player.basePrice)}</strong></>}
           </span>
         ) : null}

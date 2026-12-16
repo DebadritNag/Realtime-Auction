@@ -7,7 +7,7 @@ describe('crest buyback', () => {
     await f.runToInventoryProcessed();
     const c = await f.crest();
     expect(c).toMatchObject({ phase: 'CREST_AUCTION', inventoryProcessed: true, buyback: 'NONE', active: null });
-    expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(10);
+    expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(8);
     await expect(f.command('START_CREST_BUYBACK', 'bob')).rejects.toMatchObject({ code: 'HOST_REQUIRED' });
     await expect(f.command('SKIP_CREST_BUYBACK', 'alice')).rejects.toMatchObject({ code: 'HOST_REQUIRED' });
     await expect(f.command('CONTINUE_TO_PLAYER_AUCTION')).rejects.toMatchObject({ code: 'CREST_NOT_COMPLETE' });
@@ -25,8 +25,8 @@ describe('crest buyback', () => {
     await f.command('START_CREST_BUYBACK');
     let c = await f.crest();
     expect(c).toMatchObject({ phase: 'CREST_BUYBACK', buyback: 'ACTIVE' });
-    expect(c.active!.crestId).toBe('crest-03');
-    expect(c.crests.filter(l => l.status === 'SOLD').map(l => l.id)).toEqual(['crest-01', 'crest-02']);
+    expect(c.active!.crestId).toBe('bayern-munich');
+    expect(c.crests.filter(l => l.status === 'SOLD').map(l => l.id)).toEqual(['barcelona', 'real-madrid']);
     await expect(f.bid('alice', 50)).rejects.toMatchObject({ code: 'CREST_ALREADY_OWNED' });
     await expect(f.bid('host', 50)).rejects.toMatchObject({ code: 'CREST_ALREADY_OWNED' });
     await expect(f.bid('bob', 52)).rejects.toMatchObject({ code: 'INVALID_INCREMENT' });
@@ -34,12 +34,12 @@ describe('crest buyback', () => {
     await f.expireLot();
     c = await f.crest();
     const bob = await f.team('bob');
-    expect(c.crests.find(l => l.id === 'crest-03')).toMatchObject({ status: 'SOLD', ownerTeamId: bob.id, finalPriceLakhs: 70, buyback: true });
+    expect(c.crests.find(l => l.id === 'bayern-munich')).toMatchObject({ status: 'SOLD', ownerTeamId: bob.id, finalPriceLakhs: 70, buyback: true });
     expect(c.purchases.at(-1)).toMatchObject({ via: 'BUYBACK', priceLakhs: 70 });
-    expect(bob).toMatchObject({ crestId: 'crest-03', crestSpentLakhs: 70, spentUnits: 0 });
+    expect(bob).toMatchObject({ crestId: 'bayern-munich', crestSpentLakhs: 70, spentUnits: 0 });
     // Every team now owns a crest: the buyback ends by itself and the rest stay unsold.
     expect(c).toMatchObject({ phase: 'CREST_COMPLETE', buyback: 'ENDED', active: null });
-    expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(9);
+    expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(7);
     expect(c.crests.filter(l => l.ownerTeamId !== null)).toHaveLength(3);
   });
   it('a buyback lot without bids stays UNSOLD and is never re-queued', async () => {
@@ -49,7 +49,7 @@ describe('crest buyback', () => {
     while ((await f.crest()).active) await f.pass();
     const c = await f.crest();
     expect(c).toMatchObject({ phase: 'CREST_COMPLETE', buyback: 'ENDED', queue: [] });
-    expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(10);
+    expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(8);
     expect(c.crests.filter(l => l.ownerTeamId)).toHaveLength(2);
   });
   it('END_CREST_BUYBACK honors an accepted high bid and leaves the rest unsold', async () => {
@@ -61,8 +61,8 @@ describe('crest buyback', () => {
     await f.command('END_CREST_BUYBACK');
     const c = await f.crest();
     expect(c).toMatchObject({ phase: 'CREST_COMPLETE', buyback: 'ENDED', active: null, queue: [] });
-    expect(c.crests.find(l => l.id === 'crest-03')).toMatchObject({ status: 'SOLD', finalPriceLakhs: 55 });
-    expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(9);
+    expect(c.crests.find(l => l.id === 'bayern-munich')).toMatchObject({ status: 'SOLD', finalPriceLakhs: 55 });
+    expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(7);
   });
   it('SKIP_CREST_BUYBACK leaves unsold crests unassigned and completes', async () => {
     const f = await crestFixture();
@@ -70,7 +70,7 @@ describe('crest buyback', () => {
     await f.command('SKIP_CREST_BUYBACK');
     const c = await f.crest();
     expect(c).toMatchObject({ phase: 'CREST_COMPLETE', buyback: 'SKIPPED' });
-    expect(c.crests.filter(l => l.status === 'UNSOLD' && l.ownerTeamId === null)).toHaveLength(10);
+    expect(c.crests.filter(l => l.status === 'UNSOLD' && l.ownerTeamId === null)).toHaveLength(8);
     expect((await f.team('bob')).crestId).toBeNull();
     await expect(f.command('START_CREST_BUYBACK')).rejects.toMatchObject({ code: 'CREST_PHASE_INVALID' });
   });
@@ -81,7 +81,7 @@ describe('crest buyback', () => {
     await f.bid('bob', 50); await f.expireLot();
     const c = await f.crest();
     expect(c).toMatchObject({ phase: 'CREST_COMPLETE', inventoryProcessed: true, buyback: 'NONE', active: null, queue: [] });
-    expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(9);
+    expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(7);
   });
   it('completes straight away when no crest is unsold', async () => {
     const f = await crestFixture({ crestAuction: { enabled: true, crestCount: 10 } });

@@ -24,7 +24,7 @@ export const settingsShape = z.object({
   // Only the on/off switch is configurable; price and limits are fixed constants on the server.
   retention: z.object({ enabled: z.boolean().default(false) }).strict().default({}),
   // Crest auction before the player auction. Same for every participant; locked once the crest auction starts.
-  crestAuction: z.object({ enabled: z.boolean().default(false), crestCount: z.number().int().min(10).max(15).default(12) }).strict().default({}),
+  crestAuction: z.object({ enabled: z.boolean().default(false), crestCount: z.number().int().min(10).max(15).default(10) }).strict().default({}),
 }).strict();
 export const settingsSchema = settingsShape.superRefine((s, ctx) => {
   const invalid = (message: string) => ctx.addIssue({ code: 'custom', message });

@@ -1,9 +1,9 @@
-﻿import { readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { archiveRemainingUnits, archiveSpentUnits, maxAffordableUnits, remainingPurseCr, remainingPurseLakhs, spendSplit } from '../src/domain/purse.js';
 import { remainingBudget } from '../src/modules/auction/budget.service.js';
-import { loadCrestManifest } from '../src/modules/crest/crest.catalog.js';
+import { loadCrestManifest, manifestSchema } from '../src/modules/crest/crest.catalog.js';
 import { crestFixture } from './crest-helpers.js';
 import { fixture } from './helpers.js';
 import { roomState } from '../src/modules/rooms/room-state.js';
@@ -35,21 +35,31 @@ describe('purse helper', () => {
   });
 });
 describe('crest manifest', () => {
-  it('has 15 unique placeholder crests at 50 Lakhs and matches the frontend copy', () => {
+  it('has exactly the 10 real club crests and matches the frontend copy', () => {
     const m = loadCrestManifest();
-    expect(m.crests).toHaveLength(15);
-    expect(new Set(m.crests.map(c => c.id)).size).toBe(15);
-    expect(m.crests.every(c => c.placeholder && c.image.startsWith('/crests/'))).toBe(true);
+    expect(m.crests).toHaveLength(10);
+    expect(new Set(m.crests.map(c => c.id)).size).toBe(10);
+    expect(m.crests.map(c => c.id)).toEqual(['barcelona', 'real-madrid', 'bayern-munich', 'chelsea', 'arsenal', 'manchester-city', 'inter-milan', 'ac-milan', 'liverpool', 'psg']);
+    expect(m.crests.every(c => !c.placeholder && /^\/crests\/[a-z-]+\.png$/.test(c.image))).toBe(true);
     const frontend = resolve(import.meta.dirname, '../../frontend/public/crests');
     expect(readFileSync(resolve(import.meta.dirname, '../data/crests/manifest.json'), 'utf8')).toBe(readFileSync(resolve(frontend, 'manifest.json'), 'utf8'));
     for (const c of m.crests) expect(() => readFileSync(resolve(frontend, c.image.replace('/crests/', '')))).not.toThrow();
+  });
+});
+describe('crest manifest validation', () => {
+  it('rejects a manifest that is not exactly 10 real crests', () => {
+    const m = structuredClone(loadCrestManifest());
+    expect(manifestSchema.safeParse(m).success).toBe(true);
+    expect(manifestSchema.safeParse({ ...m, crests: m.crests.slice(0, 9) }).success).toBe(false);
+    const generated = structuredClone(m); generated.crests[0]!.placeholder = true;
+    expect(manifestSchema.safeParse(generated).success).toBe(false);
   });
 });
 describe('crest settings', () => {
   it('defaults OFF and exposes no crest state', async () => {
     const f = await fixture();
     const room = await f.state();
-    expect(room.settings.crestAuction).toEqual({ enabled: false, crestCount: 12 });
+    expect(room.settings.crestAuction).toEqual({ enabled: false, crestCount: 10 });
     expect(roomState(room, 'alice', 1).crestAuction).toBeNull();
     expect(room.crestAuction).toBeUndefined();
   });
@@ -69,7 +79,7 @@ describe('crest settings', () => {
   it('settings lock once the crest auction starts and stay locked in the player auction', async () => {
     const f = await crestFixture();
     await f.start();
-    await expect(f.command('UPDATE_SETTINGS', 'host', { settings: { crestAuction: { enabled: false, crestCount: 12 } } })).rejects.toMatchObject({ code: 'CREST_SETTINGS_LOCKED' });
+    await expect(f.command('UPDATE_SETTINGS', 'host', { settings: { crestAuction: { enabled: false, crestCount: 10 } } })).rejects.toMatchObject({ code: 'CREST_SETTINGS_LOCKED' });
     await expect(f.rooms.updateSettings(f.room.code, 'host', { playerTimerSeconds: 30 })).rejects.toMatchObject({ code: 'CREST_SETTINGS_LOCKED' });
   });
   it('the frozen inventory is not changed by later manifest edits', async () => {

@@ -47,7 +47,7 @@ export function mapTeams(s:RoomStateDTO):Team[]{
 export function mapSettings(s:SettingsDTO,name:string):RoomSettings{
  return {auctionName:name,numberOfTeams:s.numberOfTeams,startingBudget:s.startingBudgetCr,minSquadSize:s.minSquadSize,maxSquadSize:s.maxSquadSize,
  playerTimerSeconds:s.playerTimerSeconds,antiSnipingEnabled:s.antiSnipingEnabled,antiSnipingThresholdSeconds:s.antiSnipingThresholdSeconds,
- timerResetDurationSeconds:s.antiSnipingResetSeconds,minPlayerBasePrice:s.minimumBasePriceCr,playerPoolSource:s.playerPoolSource==='FC26'?'fc26':s.playerPoolSource==='FC27'?'fc27':'default',retentionEnabled:s.retention?.enabled===true,crestAuctionEnabled:s.crestAuction?.enabled===true,crestCount:s.crestAuction?.crestCount??12};
+ timerResetDurationSeconds:s.antiSnipingResetSeconds,minPlayerBasePrice:s.minimumBasePriceCr,playerPoolSource:s.playerPoolSource==='FC26'?'fc26':s.playerPoolSource==='FC27'?'fc27':'default',retentionEnabled:s.retention?.enabled===true,crestAuctionEnabled:s.crestAuction?.enabled===true,crestCount:s.crestAuction?.crestCount??10};
 }
 export function settingsToDTO(s:Partial<RoomSettings>):Partial<SettingsDTO>{
  return Object.fromEntries(Object.entries({numberOfTeams:s.numberOfTeams,startingBudgetCr:s.startingBudget,minSquadSize:s.minSquadSize,maxSquadSize:s.maxSquadSize,
@@ -55,7 +55,7 @@ export function settingsToDTO(s:Partial<RoomSettings>):Partial<SettingsDTO>{
  antiSnipingResetSeconds:s.timerResetDurationSeconds,minimumBasePriceCr:s.minPlayerBasePrice,
  playerPoolSource:s.playerPoolSource===undefined?undefined:s.playerPoolSource==='fc26'?'FC26':s.playerPoolSource==='fc27'?'FC27':'DEFAULT',
  retention:s.retentionEnabled===undefined?undefined:{enabled:s.retentionEnabled},
- crestAuction:s.crestAuctionEnabled===undefined?undefined:{enabled:s.crestAuctionEnabled,crestCount:s.crestCount??12}}).filter(([,v])=>v!==undefined));
+ crestAuction:s.crestAuctionEnabled===undefined?undefined:{enabled:s.crestAuctionEnabled,crestCount:s.crestCount??10}}).filter(([,v])=>v!==undefined));
 }
 export function mapRoom(s:RoomStateDTO):AuctionRoom{
  return {roomCode:s.roomCode,name:s.room.auctionName,hostId:s.host.userId,hostUsername:s.teams.find(t=>t.userId===s.host.userId)?.name??'Host',

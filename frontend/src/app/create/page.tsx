@@ -35,7 +35,7 @@ export default function CreateRoomPage() {
     playerPoolSource: "default",
     retentionEnabled: false,
     crestAuctionEnabled: false,
-    crestCount: 12,
+    crestCount: 10,
     filters: {
       minOvr: 84,
       maxOvr: 93,
@@ -1004,17 +1004,10 @@ export default function CreateRoomPage() {
                     <dd className="mt-0.5 font-mono text-sm font-bold text-white">1 maximum</dd>
                   </div>
                 </dl>
-                <label className="flex items-center justify-between gap-3 text-xs text-[#cbd5e1]">
-                  <span>Number of crests in the auction</span>
-                  <select
-                    data-testid="crest-count"
-                    value={formData.crestCount ?? 12}
-                    onChange={(e) => setFormData(prev => ({...prev, crestCount: Number(e.target.value)}))}
-                    className="rounded-lg bg-[#0A1724] border border-[#7495B2]/40 px-2 py-1.5 text-sm font-bold text-white"
-                  >
-                    {[10, 11, 12, 13, 14, 15].map(n => <option key={n} value={n}>{n}</option>)}
-                  </select>
-                </label>
+                <div className="flex items-center justify-between gap-3 text-xs text-[#cbd5e1]">
+                  <span>Crests in the auction</span>
+                  <span data-testid="crest-count" className="text-sm font-bold text-white">10 real clubs</span>
+                </div>
                 <p className="text-[11px] text-[#8CA0B3]">
                   Crests are auctioned one by one before the player auction. Crest spending comes out of the same purse. The host can review the crest inventory in the lobby.
                 </p>

@@ -1,7 +1,7 @@
 import type { Room, Team } from '../../domain/types.js';
 import { CREST_BASE_LAKHS, CREST_INCREMENT_LAKHS, lakhsToCr, remainingPurseCr, remainingPurseLakhs } from '../../domain/purse.js';
 import type { ActivityEntry } from '../rooms/room-state.js';
-import { crestPreview } from './crest.catalog.js';
+import { crestPreview, loadCrestManifest } from './crest.catalog.js';
 import { crestLive, eligibleTeams, maximumCrestBidLakhs, minimumNextCrestBidLakhs } from './crest.service.js';
 
 const ACTIVITY_LIMIT = 60;
@@ -33,10 +33,10 @@ export function crestState(room: Room, viewer: Team, now: number) {
   const canBid = !!(c && live && active && active.biddingOpen && now < active.endsAt && !viewer.crestId && active.highestBidderTeamId !== viewer.id
     && next !== null && next <= maxBid && next <= remainingPurseLakhs(viewer));
   return {
-    enabled: true, crestCount: room.settings.crestAuction.crestCount, baseCrestPriceLakhs: CREST_BASE_LAKHS, incrementLakhs: CREST_INCREMENT_LAKHS,
+    enabled: true, crestCount: c?.crests.length ?? loadCrestManifest().crests.length, baseCrestPriceLakhs: CREST_BASE_LAKHS, incrementLakhs: CREST_INCREMENT_LAKHS,
     phase: c?.phase ?? 'LOBBY', inventoryProcessed: c?.inventoryProcessed ?? false, buyback: c?.buyback ?? 'NONE',
     // Lobby preview comes from the editable manifest; once started the room's frozen copy is authoritative.
-    inventoryPreview: c ? null : crestPreview(room.settings.crestAuction.crestCount),
+    inventoryPreview: c ? null : crestPreview(loadCrestManifest().crests.length),
     inventory: (c?.crests ?? []).map(l => ({ id: l.id, name: l.name, imagePath: l.imagePath, placeholder: l.placeholder, order: l.order,
       basePriceLakhs: l.basePriceLakhs, status: l.status, ownerTeamId: l.ownerTeamId, finalPriceLakhs: l.finalPriceLakhs, buyback: l.buyback })),
     active: c && active ? { crestId: active.crestId, activationId: active.activationId, currentBidLakhs: active.currentBidLakhs, currentBidCr: lakhsToCr(active.currentBidLakhs),
