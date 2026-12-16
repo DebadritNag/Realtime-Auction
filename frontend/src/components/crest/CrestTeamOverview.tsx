@@ -2,7 +2,7 @@
 import React from "react";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import type { CrestAuctionDTO, TeamDTO } from "@/types/backend";
-import { formatCr2 } from "@/lib/crest";
+import { CREST_DECISION_LABEL, formatCr2 } from "@/lib/crest";
 
 /** Every participating team: crest, remaining purse, crest status and current bid status. Values come from the latest ROOM_STATE. */
 export function CrestTeamOverview({ crest, teams }: { crest: CrestAuctionDTO; teams: TeamDTO[] }) {
@@ -16,7 +16,9 @@ export function CrestTeamOverview({ crest, teams }: { crest: CrestAuctionDTO; te
           const mine = team.id === crest.viewer.teamId;
           const live = !!crest.active;
           let bid: { label: string; tone: string };
-          if (row?.crestId) bid = { label: "Crest secured", tone: "owned" };
+          const decision = row?.decision ?? (row?.crestId ? "PURCHASED" : "PENDING");
+          if (decision === "SKIPPED") bid = { label: "Not eligible", tone: "idle" };
+          else if (row?.crestId) bid = { label: "Crest secured", tone: "owned" };
           else if (row?.isHighest && crest.active) bid = { label: `Highest ${crest.active.currentBidLakhs} L`, tone: "lead" };
           else if (live && row?.eligible) bid = { label: "Can bid", tone: "can" };
           else bid = { label: live ? "Not eligible" : "Waiting", tone: "idle" };
@@ -24,9 +26,10 @@ export function CrestTeamOverview({ crest, teams }: { crest: CrestAuctionDTO; te
             <li key={team.id} className="crest-team-row" data-testid="crest-team-row" data-team-id={team.id} data-highest={row?.isHighest ? "true" : "false"} data-mine={mine ? "true" : "false"}>
               <TeamCrest crest={lot} size="sm" label={lot ? `${team.name} owns ${lot.name}` : `${team.name} has no crest yet`} />
               <div style={{ minWidth: 0 }}>
-                <div className="crest-team-name" data-testid="crest-team-name">{team.name}{mine ? <em>You</em> : null}</div>
+                <div className="crest-team-name" data-testid="crest-team-name">{team.name}{mine ? <em>You</em> : null}
+                  <span className="crest-badge crest-decision" data-tone={decision.toLowerCase()} data-decision={decision} data-testid="crest-team-decision">{CREST_DECISION_LABEL[decision]}</span></div>
                 <div className="crest-team-sub" data-testid="crest-team-crest">
-                  {lot ? <>{lot.name} · {lot.finalPriceLakhs} Lakhs</> : "No crest yet"}
+                  {lot ? <>{lot.name} · {lot.finalPriceLakhs} Lakhs</> : decision === "SKIPPED" ? "Skipped, no crest" : "No crest yet"}
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>

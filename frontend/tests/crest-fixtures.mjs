@@ -37,21 +37,32 @@ export function build(spec = {}) {
     buyback: phase === 'CREST_BUYBACK' } : null;
   const live = phase === 'CREST_AUCTION' || phase === 'CREST_BUYBACK';
   const remaining = (id) => START_LAKHS - spent[id];
-  const eligible = (id) => live && !crestOf[id];
+  const settled = phase === 'CREST_COMPLETE' || phase === 'PLAYER_AUCTION';
+  // Derived like the backend: crest => PURCHASED, skip record => SKIPPED, else PENDING. A finished phase leaves crest-less teams SKIPPED.
+  const decisionOf = (id) => crestOf[id] ? 'PURCHASED' : spec.decisions?.[id] === 'SKIPPED' || settled ? 'SKIPPED' : 'PENDING';
+  const eligible = (id) => live && decisionOf(id) === 'PENDING';
   const me = remaining(viewer);
   const nextMin = activeDTO ? activeDTO.minimumNextBidLakhs : 50;
-  const canBid = !!(activeDTO && !crestOf[viewer] && activeDTO.highestBidderTeamId !== viewer && nextMin <= me);
-  const teams = TEAMS.map((t) => ({ ...teamDTO(t, spent[t.id]), crestId: crestOf[t.id] ?? null,
+  const canBid = !!(activeDTO && decisionOf(viewer) === 'PENDING' && activeDTO.highestBidderTeamId !== viewer && nextMin <= me);
+  const highestNow = activeDTO?.highestBidderTeamId === viewer;
+  const skipBlockedReason = !live ? 'CREST_PHASE_INVALID' : decisionOf(viewer) === 'PURCHASED' ? 'CREST_ALREADY_OWNED' : decisionOf(viewer) === 'SKIPPED' ? 'CREST_TEAM_SKIPPED' : highestNow ? 'CREST_SKIP_WHILE_HIGHEST' : null;
+  const canSkip = skipBlockedReason === null;
+  const counts = { totalTeams: TEAMS.length, purchased: TEAMS.filter((t) => decisionOf(t.id) === 'PURCHASED').length, skipped: TEAMS.filter((t) => decisionOf(t.id) === 'SKIPPED').length,
+    pending: TEAMS.filter((t) => decisionOf(t.id) === 'PENDING').length, completed: 0, soldCrests: lots.filter((l) => l.status === 'SOLD').length, unsoldCrests: lots.filter((l) => l.status === 'UNSOLD').length };
+  counts.completed = counts.purchased + counts.skipped;
+  const teams = TEAMS.map((t) => ({ ...teamDTO(t, spent[t.id]), crestDecision: decisionOf(t.id), crestId: crestOf[t.id] ?? null,
     crest: crestOf[t.id] ? { id: crestOf[t.id], name: lots.find((l) => l.id === crestOf[t.id]).name, imagePath: lots.find((l) => l.id === crestOf[t.id]).imagePath, placeholder: false } : null }));
   const crestAuction = {
     enabled: true, crestCount: count, baseCrestPriceLakhs: 50, incrementLakhs: 5, phase, inventoryProcessed: spec.inventoryProcessed ?? false, buyback: spec.buyback ?? 'NONE',
     inventoryPreview: null, inventory: lots, active: activeDTO, nextCrestAt: null,
     teams: TEAMS.map((t) => ({ teamId: t.id, crestId: crestOf[t.id] ?? null, crestSpentLakhs: spent[t.id], crestSpentCr: spent[t.id] / 100, remainingPurseCr: remaining(t.id) / 100,
-      eligible: eligible(t.id), isHighest: activeDTO?.highestBidderTeamId === t.id })),
-    viewer: { teamId: viewer, ownCrestId: crestOf[viewer] ?? null, canBid, maximumPermittedBidLakhs: me },
+      eligible: eligible(t.id), isHighest: activeDTO?.highestBidderTeamId === t.id, decision: decisionOf(t.id), decisionVia: decisionOf(t.id) === 'SKIPPED' ? 'SKIP' : null, decisionAt: decisionOf(t.id) === 'SKIPPED' ? now - 5000 : null })),
+    viewer: { teamId: viewer, ownCrestId: crestOf[viewer] ?? null, canBid, maximumPermittedBidLakhs: me, decision: decisionOf(viewer), canSkip, skipBlockedReason },
     recentBids: [], activity: (spec.activity ?? []).map((e, i) => ({ id: 'a' + i, at: now - i * 1000, ...e })),
     overview: { owners: lots.filter((l) => l.status === 'SOLD').map((l) => ({ crestId: l.id, teamId: l.ownerTeamId, priceLakhs: l.finalPriceLakhs })),
-      teamsWithoutCrest: TEAMS.filter((t) => !crestOf[t.id]).map((t) => t.id), unsoldCrestIds: lots.filter((l) => l.status === 'UNSOLD').map((l) => l.id) },
+      teamsWithoutCrest: TEAMS.filter((t) => !crestOf[t.id]).map((t) => t.id), unsoldCrestIds: lots.filter((l) => l.status === 'UNSOLD').map((l) => l.id),
+      counts, pendingTeamIds: TEAMS.filter((t) => decisionOf(t.id) === 'PENDING').map((t) => t.id), skippedTeamIds: TEAMS.filter((t) => decisionOf(t.id) === 'SKIPPED').map((t) => t.id),
+      noCrestsLeft: lots.every((l) => l.status === 'SOLD'), canContinue: counts.pending === 0, canForceComplete: live && !activeDTO && counts.pending > 0 },
     startedAt: now - 60000, completedAt: null, playerAuctionAt: null,
   };
   return {

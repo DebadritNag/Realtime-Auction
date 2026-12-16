@@ -83,6 +83,23 @@
 .crest-complete-card dt { color:var(--auction-muted); }
 .crest-complete-card dd { text-align:right; font-variant-numeric:tabular-nums; font-weight:650; }
 .crest-continue { width:100%; min-height:56px; font-size:17px; font-weight:900; letter-spacing:.04em; }
+/* Skip crest + decisions */
+.crest-badge[data-tone="skipped"] { color:#cbd5e1; border-color:#64748b; background:rgba(100,116,139,.18); }
+.crest-badge[data-tone="purchased"] { color:#f5c542; border-color:rgba(245,197,66,.55); background:rgba(245,197,66,.1); }
+.crest-badge[data-tone="pending"] { color:#7dd3fc; border-color:rgba(125,211,252,.45); }
+.crest-decision { margin-left:6px; vertical-align:middle; }
+.crest-skip { margin-top:12px; display:flex; flex-direction:column; gap:6px; }
+.crest-skip-button { width:100%; min-height:48px; font-weight:900; letter-spacing:.05em; border-color:#b7791f; color:#fbbf24; }
+.crest-skip-hint,.crest-skip-reason { font-size:11px; color:var(--auction-muted); }
+.crest-skip-reason { color:#f4cf80; }
+.crest-decision-note { margin-top:12px; display:flex; align-items:center; gap:8px; padding:9px 11px; border-radius:8px; font-size:12px; background:#1b2430; color:#cbd5e1; }
+.crest-decision-note[data-tone="owned"] { background:#241f10; color:#f5c542; }
+.crest-summary { margin:2px 0 10px; min-width:0; }
+.crest-summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(88px,1fr)); gap:6px; margin:0; }
+.crest-summary-grid > div { padding:6px 8px; border-radius:8px; background:#151e29; border:1px solid #263342; }
+.crest-summary-grid dt { font-size:9px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--auction-muted); }
+.crest-summary-grid dd { margin:0; font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; color:#f1f5f9; }
+.crest-summary-note { margin-top:6px; font-size:12px; color:#e6d9a3; overflow-wrap:anywhere; }
 .crest-waiting-feed { padding:14px; text-align:center; color:var(--auction-muted); font-size:13px; }
 .crest-bid-actions .auction-primary-actions { grid-template-columns:minmax(0,1fr); }
 .crest-bidder > div { min-width:0; }

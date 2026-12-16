@@ -52,7 +52,7 @@ export function CrestAuctionScreen({ roomCode, snapshot, isHost }: { roomCode: s
         </header>
         <div className="crest-grid">
           <div className="crest-main">
-            <CrestHostControls crest={crest} isHost={isHost} synced={synced} />
+            <CrestHostControls crest={crest} isHost={isHost} synced={synced} teams={snapshot.teams} />
             {complete ? (
               <CrestCompleteOverview crest={crest} teams={snapshot.teams} isHost={isHost} synced={synced} />
             ) : (

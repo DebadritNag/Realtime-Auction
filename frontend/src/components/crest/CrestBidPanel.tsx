@@ -4,6 +4,7 @@ import { AlertTriangle, Flame, X, Zap } from "lucide-react";
 import { AuctionTimer } from "@/components/auction/AuctionTimer";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { Button } from "@/components/ui/Button";
+import { CrestSkipButton } from "./CrestSkipButton";
 import { useAuctionStore } from "@/stores/auction.store";
 import type { CrestAuctionDTO, TeamDTO } from "@/types/backend";
 import { CREST_BASE_LAKHS, formatCr2, formatCrestPrice, quickRaiseLakhs, validateCustomLakhs } from "@/lib/crest";
@@ -12,6 +13,7 @@ import { CREST_BASE_LAKHS, formatCr2, formatCrestPrice, quickRaiseLakhs, validat
 export function bidBlockReason(crest: CrestAuctionDTO, synced: boolean): string | null {
   const a = crest.active;
   const v = crest.viewer;
+  if (v.decision === "SKIPPED") return "You skipped the crest auction. Bidding is disabled for your team.";
   if (v.ownCrestId) return "Your team already owns a crest. Bidding is disabled for the remaining crests.";
   if (!synced) return "Waiting for the live connection.";
   if (!a || !a.biddingOpen) return "Bidding is not open right now.";
@@ -108,6 +110,7 @@ export function CrestBidPanel({ crest, teams, synced, serverTimeOffset }: { cres
         </form>
         {customError ? <p className="crest-field-error" role="alert" data-testid="crest-custom-error">{customError}</p> : null}
         {reason ? <p className="crest-reason" data-testid="crest-bid-disabled-reason">{reason}{ownCrest ? ` (${ownCrest.name})` : ""}</p> : null}
+        <CrestSkipButton crest={crest} synced={synced} />
         <dl className="auction-bid-limits">
           <div><dt>Next minimum</dt><dd>{active ? formatCrestPrice(minimum) : "--"}</dd></div>
           <div><dt>Your purse</dt><dd data-testid="crest-my-purse">{formatCr2(crest.teams.find((t) => t.teamId === crest.viewer.teamId)?.remainingPurseCr ?? me?.remainingBudgetCr ?? 0)}</dd></div>

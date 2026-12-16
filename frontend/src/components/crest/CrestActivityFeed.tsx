@@ -1,11 +1,11 @@
 "use client";
 import React from "react";
-import { ArrowUpRight, Ban, BadgeCheck, Shield, Gavel } from "lucide-react";
+import { ArrowUpRight, Ban, BadgeCheck, Shield, Gavel, SkipForward } from "lucide-react";
 import type { ActivityDTO } from "@/types/backend";
 
-interface Line { id: string; kind: "BID_PLACED" | "BID_RAISED" | "SOLD" | "ACQUIRED" | "UNSOLD"; at: number; node: React.ReactNode }
-const ICONS = { BID_PLACED: Gavel, BID_RAISED: ArrowUpRight, SOLD: BadgeCheck, ACQUIRED: Shield, UNSOLD: Ban } as const;
-const TONES = { BID_PLACED: "text-[#00ff87]", BID_RAISED: "text-[#00ff87]", SOLD: "text-[#f5c542]", ACQUIRED: "text-sky-300", UNSOLD: "text-[#fbbf24]" } as const;
+interface Line { id: string; kind: "BID_PLACED" | "BID_RAISED" | "SOLD" | "ACQUIRED" | "UNSOLD" | "SKIPPED"; at: number; node: React.ReactNode }
+const ICONS = { BID_PLACED: Gavel, BID_RAISED: ArrowUpRight, SOLD: BadgeCheck, ACQUIRED: Shield, UNSOLD: Ban, SKIPPED: SkipForward } as const;
+const TONES = { BID_PLACED: "text-[#00ff87]", BID_RAISED: "text-[#00ff87]", SOLD: "text-[#f5c542]", ACQUIRED: "text-sky-300", UNSOLD: "text-[#fbbf24]", SKIPPED: "text-slate-400" } as const;
 const timeOf = (at: number) => new Date(at).toLocaleTimeString([], { hour12: false });
 
 /** Turns the persisted, backend-confirmed entries (newest first) into feed lines. The first bid on a crest is "placed", later ones "raised". */
@@ -22,6 +22,8 @@ export function toLines(entries: ActivityDTO[]): Line[] {
     } else if (e.kind === "CREST_SOLD") {
       lines.push({ id: e.id + "-sold", kind: "SOLD", at: e.at, node: <>{crest} sold to {team} for <strong>{e.amountLakhs} Lakhs</strong></> });
       lines.push({ id: e.id + "-acq", kind: "ACQUIRED", at: e.at, node: <>{team} acquired {crest}</> });
+    } else if (e.kind === "CREST_SKIPPED") {
+      lines.push({ id: e.id, kind: "SKIPPED", at: e.at, node: e.detail === "FORCE_COMPLETED" ? <>{team} was marked as skipped by the host</> : <>{team} skipped the crest auction</> });
     } else if (e.kind === "CREST_UNSOLD") {
       lines.push({ id: e.id, kind: "UNSOLD", at: e.at, node: <>{crest} went unsold</> });
     }
