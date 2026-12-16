@@ -63,7 +63,7 @@ function retentionState(room: Room, viewer: Team) {
 
 export const ACTIVITY_LIMIT = 60;
 export const RECENT_BID_LIMIT = 20;
-export type ActivityKind = 'BID' | 'SOLD' | 'UNSOLD' | 'RECALLED' | 'RETENTION' | 'CREST_BID' | 'CREST_SOLD' | 'CREST_UNSOLD';
+export type ActivityKind = 'BID' | 'SOLD' | 'UNSOLD' | 'RECALLED' | 'RETENTION' | 'CREST_BID' | 'CREST_SOLD' | 'CREST_UNSOLD' | 'CREST_SKIPPED';
 export interface ActivityEntry {
   id: string; kind: ActivityKind; at: number; teamId?: string; teamName?: string; playerId?: string; playerName?: string;
   amountCr?: number; detail?: string; crestId?: string; crestName?: string; amountLakhs?: number;

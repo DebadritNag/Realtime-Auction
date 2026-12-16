@@ -2,6 +2,7 @@ import type { Player, RoomCrestAuction, RoomRetention, Team } from '../../domain
 import { isUnclaimed } from '../../domain/legacy-restore.js';
 import { toCr } from '../../domain/money.js';
 import { lakhsToCr, unitsToLakhs } from '../../domain/purse.js';
+import { crestDecisionOf } from '../crest/crest.decision.js';
 import { remainingBudgetCr, getMaximumPermittedBid } from '../auction/budget.service.js';
 import type { RoomSettings } from '../../schemas/settings.js';
 export function publicPlayer(player: Player) {
@@ -28,6 +29,7 @@ export function publicTeam(team: Team, settings: RoomSettings, retention?: RoomR
     // Purse split: initial, crest (Lakhs converted to Cr), player (includes pending retention) and remaining.
     initialPurseCr: toCr(team.startingBudgetUnits), crestSpentCr: lakhsToCr(team.crestSpentLakhs ?? 0), playerSpentCr: toCr(team.spentUnits + pendingUnits),
     crestEnabled: settings.crestAuction.enabled, crestId: team.crestId ?? null, crest: publicCrest(team, crestAuction),
+    crestDecision: settings.crestAuction.enabled ? crestDecisionOf({ crestAuction }, team) : null,
     playersOwned: team.playerIds.length, maximumPermittedBidCr: toCr(getMaximumPermittedBid(team, settings)),
     minimumSquadMet: team.playerIds.length >= settings.minSquadSize,
     retainedCount: picks.length, retentionSpentCr: toCr(retentionSpentUnits), auctionPurseCr: lakhsToCr(unitsToLakhs(team.startingBudgetUnits - retentionSpentUnits) - (team.crestSpentLakhs ?? 0)) };

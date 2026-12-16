@@ -9,7 +9,8 @@ export const commandSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal(type), requestId: z.string().min(1).max(100).optional(), payload: host }).strict()),
   z.object({ type: z.literal('PLACE_CREST_BID'), requestId: z.string().min(1).max(100).optional(),
     payload: z.object({ ...common, amountLakhs: z.number().int().min(0).max(1_000_000), crestId: z.string().max(100).optional() }).strict() }).strict(),
-  ...(['START_CREST_AUCTION', 'START_CREST_BUYBACK', 'END_CREST_BUYBACK', 'SKIP_CREST_BUYBACK', 'CONTINUE_TO_PLAYER_AUCTION'] as const).map(type =>
+  z.object({ type: z.literal('SKIP_CREST'), requestId: z.string().min(1).max(100).optional(), payload: host }).strict(),
+  ...(['START_CREST_AUCTION', 'START_CREST_BUYBACK', 'END_CREST_BUYBACK', 'SKIP_CREST_BUYBACK', 'FORCE_COMPLETE_CREST', 'CONTINUE_TO_PLAYER_AUCTION'] as const).map(type =>
     z.object({ type: z.literal(type), requestId: z.string().min(1).max(100).optional(), payload: host }).strict()),
   ...(['VOTE_SKIP_PLAYER', 'REMOVE_SKIP_VOTE'] as const).map(type =>
     z.object({ type: z.literal(type), requestId: z.string().min(1).max(100).optional(),

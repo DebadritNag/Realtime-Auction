@@ -10,8 +10,8 @@ import { transitionPlayer, transitionRoom } from './auction.state-machine.js';
 import { minimumNextBid, validateBid } from './bid.service.js';
 import { remainingBudget, remainingBudgetCr } from './budget.service.js';
 import { lakhsToCr } from '../../domain/purse.js';
-import { assertCrestSettingsUnlocked, assertReadyForPlayerAuction, closeCrestAuction, crestDelayMs, crestEnabled, endCrestBuyback, markPlayerAuctionPhase,
-  onCrestDue, placeCrestBid, requireCrestNotStarted, requireCrestOpenForMembership, skipCrestBuyback, startCrestAuction, startCrestBuyback } from '../crest/crest.service.js';
+import { assertCrestSettingsUnlocked, assertReadyForPlayerAuction, closeCrestAuction, crestDelayMs, crestEnabled, endCrestBuyback, forceCompleteCrest, markPlayerAuctionPhase,
+  onCrestDue, placeCrestBid, requireCrestNotStarted, requireCrestOpenForMembership, skipCrest, skipCrestBuyback, startCrestAuction, startCrestBuyback } from '../crest/crest.service.js';
 import { skipVoteState, updateSkipVote } from './skip-vote.service.js';
 import { commandSchema, type AuctionCommand } from './auction.schemas.js';
 import { followIds, hasSelectable, heldIds, regularWaiting } from './pool-import/pool-additions.js';
@@ -40,6 +40,8 @@ export class AuctionEngine {
       if (RETENTION_COMMANDS.has(command.type)) requireCrestNotStarted(room);
       if (command.type === 'PLACE_CREST_BID') {
         placeCrestBid(room, team, command.payload.amountLakhs, command.payload.crestId, now, events);
+      } else if (command.type === 'SKIP_CREST') {
+        skipCrest(room, team, now, events, crestDelayMs(room));
       } else if (command.type === 'PLACE_BID') {
         if (command.payload.playerId !== undefined) requireThat(command.payload.playerId === room.active?.playerId, 'STALE_STATE', 'Active player changed.', 409);
         const amount = validateBid(room, team, command.payload.amountCr, now);
@@ -162,6 +164,7 @@ export class AuctionEngine {
           case 'START_CREST_BUYBACK': startCrestBuyback(room, now, events, crestDelayMs(room)); break;
           case 'END_CREST_BUYBACK': endCrestBuyback(room, now, events); break;
           case 'SKIP_CREST_BUYBACK': skipCrestBuyback(room, now, events); break;
+          case 'FORCE_COMPLETE_CREST': forceCompleteCrest(room, now, events); break;
           case 'PAUSE_AUCTION':
             requireThat(room.status === 'RUNNING', 'INVALID_STATE', 'Only running auctions can pause.', 409);
             // A late pause must never revive an already expired player.
