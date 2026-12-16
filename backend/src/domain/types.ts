@@ -74,6 +74,7 @@ export interface ActiveAuction {
   lastBidAt: number | null; bidCount: number; activationId: string;
 }
 export interface CommandReceipt { fingerprint: string; sequence: number; expiresAt: number }
+/** Legacy: creating a room from a restore snapshot has been removed. Kept so persisted rooms that carry restore fields still hydrate. */
 export interface RoomRestore {
   version: 1; source: 'TEMPLATE' | 'CUSTOM'; snapshotName: string; snapshotHash: string; restoredAt: number; warnings: string[];
   teams: { teamId: string; name: string; purseUnits: number; squadSize: number; retainedCount: number; auctionCount: number }[];
@@ -92,7 +93,7 @@ export interface Room {
   sequence: number; nextPlayerAt: number | null; receipts: Record<string, CommandReceipt>;
   /** Epoch ms of the last committed change; falls back to createdAt on old snapshots. */
   lastActivityAt?: number;
-  /** Audit record of a room created from a restore snapshot; its purses are the authoritative opening balances. */
+  /** Legacy (restore creation removed): audit record of a room created from a restore snapshot; its purses are the authoritative opening balances. */
   restore?: RoomRestore;
 }
 export interface ServerEvent {

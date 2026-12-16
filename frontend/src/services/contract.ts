@@ -39,7 +39,7 @@ export function mapTeams(s:RoomStateDTO):Team[]{
    positions:{gk:squad.filter(p=>p.position==='GK').length,def:squad.filter(p=>p.position==='DEF').length,mid:squad.filter(p=>p.position==='MID').length,att:squad.filter(p=>p.position==='ATT').length,total:squad.length},
    ready:false,connected:!unclaimed&&s.connectedUsers.includes(t.userId),
    retainedCount:t.retainedCount??0,retentionSpent:t.retentionSpentCr??0,auctionPurse:t.auctionPurseCr??t.startingBudgetCr,
-   ...(t.claimed===undefined?{}:{claimed:t.claimed,remainingSlots:t.remainingSlots,restoredRetainedCount:t.restoredRetainedCount,restoredAuctionCount:t.restoredAuctionCount})};
+   ...(t.claimed===undefined?{}:{claimed:t.claimed})};
  });
 }
 export function mapSettings(s:SettingsDTO,name:string):RoomSettings{
@@ -57,7 +57,6 @@ export function settingsToDTO(s:Partial<RoomSettings>):Partial<SettingsDTO>{
 export function mapRoom(s:RoomStateDTO):AuctionRoom{
  return {roomCode:s.roomCode,name:s.room.auctionName,hostId:s.host.userId,hostUsername:s.teams.find(t=>t.userId===s.host.userId)?.name??'Host',
  status:s.status==='RUNNING'?'LIVE':s.status,settings:mapSettings(s.settings,s.room.auctionName),teams:mapTeams(s),createdAt:new Date(s.room.createdAt).toISOString(),
- ...(s.restore?{restore:s.restore}:{}),
  participants:s.teams.map(t=>({userId:t.userId,username:t.name,teamId:t.id,teamName:t.name,isHost:t.userId===s.host.userId,connected:s.connectedUsers.includes(t.userId),ready:false}))};
 }
 export const mapRecommendation=(r:RecommendationDTO):AISuggestion=>({recommendedRange:[r.recommendedMinCr,r.recommendedMaxCr],suggestedCeiling:r.suggestedCeilingCr,

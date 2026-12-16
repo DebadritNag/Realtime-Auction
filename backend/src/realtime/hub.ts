@@ -13,7 +13,7 @@ import type { AuctionEngine } from '../modules/auction/auction.engine.js';
 import { roomState, type TeamPresenceEntry } from '../modules/rooms/room-state.js';
 import { MemoryPresenceStore, PresenceTracker, type PresenceStore, type PresenceView } from './presence.js';
 import { requireMember } from '../modules/rooms/room.service.js';
-import { isUnclaimed } from '../modules/restore/restore.claims.js';
+import { isUnclaimed } from '../domain/legacy-restore.js';
 import { clientMessageSchema, type ClientMessage } from './protocol.js';
 import { commandSchema } from '../modules/auction/auction.schemas.js';
 import { UserThrottle } from '../utils/throttle.js';

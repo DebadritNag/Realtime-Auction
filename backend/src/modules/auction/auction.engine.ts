@@ -12,7 +12,7 @@ import { remainingBudget } from './budget.service.js';
 import { skipVoteState, updateSkipVote } from './skip-vote.service.js';
 import { commandSchema, type AuctionCommand } from './auction.schemas.js';
 import { followIds, hasSelectable, heldIds, regularWaiting } from './pool-import/pool-additions.js';
-import { assertRestoreSettingsUnlocked, isUnclaimed, releaseAndUnbind } from '../restore/restore.claims.js';
+import { isUnclaimed, releaseTeamClaim } from '../../domain/legacy-restore.js';
 import { assertRetentionSettingsUnlocked, completionAnnouncement, confirmTurn, draftPlayer, finalizeRetentions, pendingSpendUnits, purseAfterConfirmedUnits,
   removeDraft, requireRetentionOpenForMembership, resetRetentions, retentionPhase, skipTurn, startRetention, syncRetentionWithSettings,
   turnAnnouncement } from '../retention/retention.service.js';
@@ -263,8 +263,8 @@ export class AuctionEngine {
             requireThat(command.payload.targetTeamId !== team.id, 'HOST_CANNOT_LEAVE', 'Host cannot kick themselves.');
             requireThat(room.teams.some(t => t.id === command.payload.targetTeamId), 'TEAM_NOT_FOUND', 'Team not found.', 404);
             requireRetentionOpenForMembership(room);
-            // A restored team keeps its squad and purse; kicking its manager frees the claim and drops any reservation.
-            if (room.restore) releaseAndUnbind(room.teams.find(t => t.id === command.payload.targetTeamId)!);
+            // Legacy restored rooms only: a restored team keeps its squad and purse; kicking its manager frees the claim.
+            if (room.restore) releaseTeamClaim(room.teams.find(t => t.id === command.payload.targetTeamId)!);
             else room.teams = room.teams.filter(t => t.id !== command.payload.targetTeamId);
             events.push({ type: 'MEMBER_LEFT', payload: { teamId: command.payload.targetTeamId } });
             break;
@@ -275,10 +275,9 @@ export class AuctionEngine {
             await this.manager.assertPoolSource(settings);
             requireThat(settings.numberOfTeams >= room.teams.length, 'ROOM_FULL', 'Capacity below membership.');
             assertRetentionSettingsUnlocked(room, settings);
-            assertRestoreSettingsUnlocked(room, settings);
             room.settings = settings;
             syncRetentionWithSettings(room);
-            // Restored purses are authoritative; a settings update must never overwrite them.
+            // Legacy restored rooms: purses are authoritative; a settings update must never overwrite them.
             if (!room.restore) for (const item of room.teams) item.startingBudgetUnits = toUnits(settings.startingBudgetCr);
             events.push({ type: 'ROOM_UPDATED' });
             break;

@@ -19,9 +19,9 @@ export const ADSENSE_SLOTS = {
 /** Only these informational routes may show ads. */
 const AD_ALLOWED_ROUTES = /^\/(?:home|results\/[^/]+|team\/[^/]+\/[^/]+)?\/?$/;
 
-/** Never show ads here, even if a placement is added by mistake (live auction, retention, lobby, restore, reconnect). */
+/** Never show ads here, even if a placement is added by mistake (live auction, retention, lobby, reconnect). */
 const AD_BLOCKED_ROUTES =
-  /^\/(?:room|auction|join|create|auth|manager-mode|profile)(?:\/|$)|\/retention(?:\/|$)|\/restore(?:\/|$)|\/lobby(?:\/|$)/;
+  /^\/(?:room|auction|join|create|auth|manager-mode|profile)(?:\/|$)|\/retention(?:\/|$)|\/lobby(?:\/|$)/;
 
 export function isAdRouteAllowed(pathname: string | null | undefined): boolean {
   if (!pathname) return false;

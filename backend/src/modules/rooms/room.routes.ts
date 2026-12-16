@@ -3,8 +3,7 @@ import { z } from 'zod';
 import type { AuthContext } from '../../domain/types.js';
 import { DomainError, requireThat } from '../../domain/errors.js';
 import { toCr } from '../../domain/money.js';
-import { createRoomSchema, joinSchema, restoredJoinSchema, roomCodeSchema, settingsShape } from '../../schemas/settings.js';
-import { describeTeams } from '../restore/restore.claims.js';
+import { createRoomSchema, joinSchema, roomCodeSchema, settingsShape } from '../../schemas/settings.js';
 import type { RoomManager } from './room.manager.js';
 import { RoomService, requireMember } from './room.service.js';
 import { roomState } from './room-state.js';
@@ -56,17 +55,14 @@ export function registerRoomRoutes(app: FastifyInstance, manager: RoomManager, r
     const room = await manager.loadRoom(params.parse(request.params).code);
     // Authenticated preview permits prospective joiners, but does not disclose budgets or history.
     return { roomId: room.id, roomCode: room.code, auctionName: room.auctionName, status: room.status,
-      settings: room.settings, teamCount: room.teams.length, host: { userId: room.hostUserId },
-      // Restored rooms list their teams so a joining manager can claim one; no budgets, rosters or user ids.
-      ...(room.restore ? { restore: { snapshotName: room.restore.snapshotName, teams: describeTeams(room, request.auth.userId) } } : {}) };
+      settings: room.settings, teamCount: room.teams.length, host: { userId: room.hostUserId } };
   });
   app.post('/api/rooms/:code/join', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async request => {
     const code = params.parse(request.params).code;
-    // A body with restoredTeamId claims a restored team; every other body keeps the original strict contract.
-    const body = request.body && typeof request.body === 'object' && ('restoredTeamId' in request.body || !('teamName' in request.body)) ? restoredJoinSchema.parse(request.body) : joinSchema.parse(request.body);
+    const body = joinSchema.parse(request.body);
     const team = await service.join(code, request.auth.userId, body, request.auth.username);
     const room = await manager.loadRoom(code);
-    return { roomId: room.id, roomCode: code, team: publicTeam(team, room.settings, room.retention, room.restore), sequence: room.sequence };
+    return { roomId: room.id, roomCode: code, team: publicTeam(team, room.settings, room.retention), sequence: room.sequence };
   });
   app.post('/api/rooms/:code/leave', async (request, reply) => {
     z.object({}).strict().parse(request.body ?? {});
@@ -90,7 +86,7 @@ export function registerRoomRoutes(app: FastifyInstance, manager: RoomManager, r
     requireMember(room, request.auth.userId);
     const team = room.teams.find(t => t.id === input.teamId);
     requireThat(team, 'TEAM_NOT_FOUND', 'Team does not exist.', 404);
-    return { ...publicTeam(team, room.settings, room.retention, room.restore), players: room.players.filter(p => team.playerIds.includes(p.id)).map(p => {
+    return { ...publicTeam(team, room.settings, room.retention), players: room.players.filter(p => team.playerIds.includes(p.id)).map(p => {
       const purchase = room.purchases.find(x => x.playerId === p.id && x.teamId === team.id);
       return { ...publicPlayer(p), acquisitionType: purchase?.acquisitionType ?? 'AUCTION', isRetained: purchase?.isRetained ?? false,
         acquiredByTeamId: team.id, acquisitionPriceCr: purchase && !purchase.restoredFromSnapshot ? toCr(purchase.priceUnits) : null,
