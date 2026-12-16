@@ -1,5 +1,4 @@
 import type { TournamentState, TournamentSummary } from './manager-mode';
-import type { RestoreStateDTO } from './restore';
 /** Wire contract: backend/src/modules/rooms/room-state.ts and WEBSOCKET_PROTOCOL.md.
  * All public monetary amounts are Cr; integer half-Cr units stay inside Fastify. */
 export type RoomStatus = 'LOBBY'|'STARTING'|'RUNNING'|'PAUSED'|'COMPLETED'|'CLOSED';
@@ -44,7 +43,7 @@ export interface TeamDTO {
  remainingBudgetCr:number;playerIds:string[];playersOwned:number;maximumPermittedBidCr:number;minimumSquadMet:boolean;
  managerUsername?:string; // real username when available from hub connections
  retainedCount?:number;retentionSpentCr?:number;auctionPurseCr?:number;
- /** Restore rooms: false while no manager has claimed the team. */claimed?:boolean;remainingSlots?:number;restoredRetainedCount?:number;restoredAuctionCount?:number;
+ /** Legacy restored rooms: false while no manager has claimed the team. */claimed?:boolean;remainingSlots?:number;
 }
 /** priceCr is null for players restored from a snapshot: their historical price is not known to the auction. */
 export interface PurchaseDTO {id:string;playerId:string;teamId:string;priceCr:number|null;bidCount:number;at:number;durationMs:number;acquisitionType?:'AUCTION'|'RETENTION';isRetained?:boolean;restoredFromSnapshot?:boolean;recordedPriceCr?:number|null}
@@ -102,7 +101,7 @@ export interface RoomStateDTO {
  startedAt:number|null;endsAt:number|null;remainingTimeMs:number|null;biddingOpen:boolean;lastBidAt:number|null;
  bidCount:number;nextPlayerAt:number|null;serverTime:number;sequence:number;teams:TeamDTO[];currentUserTeam:TeamDTO;
  connectedUsers:string[];players:PlayerDTO[];playerQueue:string[];playerQueueSummary:{remaining:number;heldAdditions?:number};poolAdditions?:PoolAdditionsDTO;
- soldPlayers:PurchaseDTO[];unsoldPlayers:PlayerDTO[];retention?:RetentionStateDTO;restore?:RestoreStateDTO|null;
+ soldPlayers:PurchaseDTO[];unsoldPlayers:PlayerDTO[];retention?:RetentionStateDTO;
  activity?:ActivityDTO[];recentBids?:RecentBidDTO[];lastActivityAt?:number;ongoingStatus?:OngoingStatus;resumePath?:string;
  /** Host viewers only. */teamPresence?:TeamPresenceDTO[];
 }
@@ -111,7 +110,7 @@ export interface ActivityDTO {id:string;kind:'BID'|'SOLD'|'UNSOLD'|'RECALLED'|'R
 export interface RecentBidDTO {id:string;teamId:string;teamName:string;amountCr:number;at:number}
 export interface TeamPresenceDTO {teamId:string;userId?:string;managerUsername:string;connected:boolean;lastSeenAt:number|null}
 export interface RoomSummaryDTO {
- roomId:string;roomCode:string;auctionName:string;ongoingStatus:OngoingStatus;rawStatus:RoomStatus;
+ roomId:string;roomCode:string;auctionName:string;ongoingStatus:OngoingStatus;rawStatus:RoomStatus;playerPoolSource?:'DEFAULT'|'FC26'|'FC27';
  retention:{phase:string;activeTeamName:string|null;completed:number;total:number}|null;
  teamCount:number;capacity:number;role:{isHost:boolean;teamId:string|null;teamName:string|null};round:number|null;category:string|null;
  currentPlayer:{id:string;name:string;position:string;potId:string;currentBidCr:number;highestBidderTeamName:string|null;endsAt:number|null;remainingTimeMs:number|null}|null;

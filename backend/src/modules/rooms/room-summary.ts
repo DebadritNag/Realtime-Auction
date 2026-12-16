@@ -2,7 +2,7 @@ import type { Room } from '../../domain/types.js';
 import { toCr } from '../../domain/money.js';
 import { publicTeam } from '../teams/team.service.js';
 import { retentionPhase } from '../retention/retention.service.js';
-import { isUnclaimed } from '../restore/restore.claims.js';
+import { isUnclaimed } from '../../domain/legacy-restore.js';
 
 export type OngoingStatus = 'NOT_STARTED' | 'WAITING_FOR_TEAMS' | 'RETENTION_IN_PROGRESS' | 'READY_TO_START'
   | 'LIVE_AUCTION' | 'PAUSED' | 'COMPLETED' | 'CANCELLED';
@@ -57,7 +57,7 @@ export function roomSummary(room: Room, userId: string, now: number) {
   const bidder = room.active?.highestBidderTeamId ? room.teams.find(t => t.id === room.active!.highestBidderTeamId) : undefined;
   return {
     roomId: room.id, roomCode: room.code, auctionName: room.auctionName,
-    ongoingStatus: status, rawStatus: room.status,
+    ongoingStatus: status, rawStatus: room.status, playerPoolSource: room.settings.playerPoolSource ?? 'DEFAULT',
     retention: phase === 'OFF' ? null : { phase, activeTeamName: activeTeam?.name ?? null,
       completed: room.retention?.turns?.length ?? 0, total: order.length },
     teamCount: room.teams.length, capacity: room.settings.numberOfTeams,

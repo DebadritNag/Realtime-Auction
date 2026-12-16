@@ -4,6 +4,7 @@ import { Play, Eye, Users, Clock } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { potLabel } from "@/lib/pots";
 import { relativeTime } from "@/lib/relativeTime";
+import { DatabaseBadge } from "@/components/fc27/DatabaseBadge";
 import type { OngoingStatus, RoomSummaryDTO } from "@/types/backend";
 
 export const STATUS_LABELS: Record<OngoingStatus, string> = {
@@ -39,7 +40,7 @@ export const OngoingAuctionCard: React.FC<OngoingAuctionCardProps> = ({ summary:
       <div className="flex items-start justify-between gap-2 min-w-0">
         <div className="min-w-0">
           <h3 className="text-base font-extrabold text-white truncate" title={s.auctionName}>{s.auctionName}</h3>
-          <p className="text-xs text-[#a6bacd] font-mono tracking-wider">Room {s.roomCode}</p>
+          <p className="text-xs text-[#a6bacd] font-mono tracking-wider">Room {s.roomCode}{s.playerPoolSource === "FC27" ? <DatabaseBadge source="FC27" className="ml-2" /> : null}</p>
         </div>
         <span data-testid="ongoing-status" className={"shrink-0 text-[10px] font-black tracking-wider px-2 py-1 rounded border " + (TONES[s.ongoingStatus] ?? "text-slate-200 border-slate-500/50 bg-slate-500/10")}>
           {STATUS_LABELS[s.ongoingStatus]}
