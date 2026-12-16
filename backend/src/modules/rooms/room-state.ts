@@ -1,7 +1,6 @@
 import type { Player, Room, Team } from '../../domain/types.js';
 import { toCr } from '../../domain/money.js';
 import { minimumNextBid } from '../auction/bid.service.js';
-import { remainingBudget } from '../auction/budget.service.js';
 import { isUnclaimed } from '../../domain/legacy-restore.js';
 import { publicPlayer, publicTeam } from '../teams/team.service.js';
 import { skipVoteState } from '../auction/skip-vote.service.js';
