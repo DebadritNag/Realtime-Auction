@@ -46,6 +46,12 @@ const envSchema = z.object({
   FC26_CSV_ATT:              z.string().min(1).optional(),
   FC26_CSV_UNDERDOG:         z.string().min(1).optional(),
   FC26_TOP_RATING_THRESHOLD: z.coerce.number().int().min(50).max(99).default(90),
+  // ---- FC27 CSV database (server-side paths; never supplied by clients). Default: <repo>/FC 27 dataset
+  FC27_DATA_DIR:             z.string().min(1).optional(),
+  FC27_CSV_ATT:              z.string().min(1).optional(),
+  FC27_CSV_DEF:              z.string().min(1).optional(),
+  FC27_CSV_GK:               z.string().min(1).optional(),
+  FC27_CSV_MID:              z.string().min(1).optional(),
 
 });
 

@@ -5,7 +5,7 @@ import type { RoomManager } from '../../rooms/room.manager.js';
 import { PoolImportService } from './pool-import.service.js';
 
 const bodySchema = z.object({
-  source: z.enum(['CSV', 'FC26_DATABASE', 'DEFAULT_POOL']),
+  source: z.enum(['CSV', 'FC26_DATABASE', 'FC27_DATABASE', 'DEFAULT_POOL']),
   fileName: z.string().max(300).optional(),
   csv: z.string().max(1_500_000).optional(),
   playerIds: z.array(z.string().min(1).max(100)).max(500).optional(),

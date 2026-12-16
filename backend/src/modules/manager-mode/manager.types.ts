@@ -20,6 +20,8 @@ export interface ManagerPlayer {
     nationality: string;
     imageUrl: string;
     age?: number;
+    /** FC27 players only: catalog, stat set (goalkeepers use gkStats, never the outfield stats) and numeric dataset id. */
+    database?: 'FC27'; attributeSet?: 'OUTFIELD' | 'GK'; gkStats?: Record<string, number>; sourceId?: string;
     stats: Record<string, number>;
     tier: string;
     source: PlayerSource;

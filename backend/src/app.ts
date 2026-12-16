@@ -27,6 +27,8 @@ import { registerRestoreRoutes } from './modules/restore/restore.routes.js';
 import { PostgresProfileDirectory, type ProfileDirectory } from './modules/restore/restore.profiles.js';
 import type { Fc26Catalog } from './modules/fc26/fc26.catalog.js';
 import { registerFc26Routes } from './modules/fc26/fc26.routes.js';
+import type { Fc27Catalog } from './modules/fc27/fc27.catalog.js';
+import { registerFc27Routes } from './modules/fc27/fc27.routes.js';
 import { registerPoolImportRoutes } from './modules/auction/pool-import/pool-import.routes.js';
 import { hasRetentionEvents, type RetentionLedger } from './modules/retention/retention.ledger.js';
 
@@ -35,7 +37,7 @@ export interface AppOptions {
   managerAuctionSource?: (id:string)=>Promise<import('./domain/types.js').Room|null>; managerPrepareAuction?: (id:string,user:string)=>Promise<void>;
   managerRepository?: ManagerTournamentRepository; managerIdentities?: ManagerIdentityRepository;
   database?: Sql; authService: AuthService; repository?: RoomRepository; playerRepository?: PlayerRepository;
-  recommendationService?: AuctionRecommendationService; origins?: string[]; fc26?: Fc26Catalog; profileDirectory?: ProfileDirectory; retentionLedger?: RetentionLedger;
+  recommendationService?: AuctionRecommendationService; origins?: string[]; fc26?: Fc26Catalog; fc27?: Fc27Catalog; profileDirectory?: ProfileDirectory; retentionLedger?: RetentionLedger;
   clock?: Clock; timersEnabled?: boolean; logger?: boolean; logLevel?: string; logStream?: { write(message: string): void }; trustProxyHops?: number; presenceStore?: PresenceStore;
 }
 export async function buildApp(options: AppOptions) {
@@ -58,7 +60,7 @@ export async function buildApp(options: AppOptions) {
   const auctionRepository = options.repository ?? new MemoryRoomRepository();
   const managerMode = new ManagerModeService(options.managerRepository ?? new UnavailableManagerRepository(), options.managerAuctionSource ?? (async id => (await auctionRepository.listRecoverable()).find(r => r.id === id) ?? null), options.managerIdentities, options.managerPrepareAuction, options.negotiationDialogue,app.log);
   const manager = new RoomManager(auctionRepository,
-    options.playerRepository ?? await CatalogPlayerRepository.fromDefaultPool(), clock, undefined, undefined, options.fc26);
+    options.playerRepository ?? await CatalogPlayerRepository.fromDefaultPool(), clock, undefined, undefined, options.fc26, options.fc27);
   const engine = new AuctionEngine(manager);
   const timers = new TimerService(clock, (code, id) => engine.onTimer(code, id),
     (_error, roomCode) => app.log.error({ roomCode, eventType: 'TIMER_RETRY' }, 'Timer transition failed; retrying'));
@@ -67,11 +69,12 @@ export async function buildApp(options: AppOptions) {
     if (options.timersEnabled !== false && !events.every(e => e.type === 'PLAYER_POOL_UPDATED')) timers.schedule(room);
     app.log.info({ roomId: room.id, sequence: room.sequence, status: room.status, eventTypes: events.map(e => e.type) }, 'Room committed');
     // Write-behind: the room snapshot is authoritative; ledger failures never reach the commit.
-    if (options.retentionLedger && hasRetentionEvents(events)) void options.retentionLedger.sync(room).catch(() => undefined);
+    // FC27 players have no football_players row to join, so FC27 rooms skip the ledger (the room snapshot is authoritative).
+    if (options.retentionLedger && room.settings.playerPoolSource !== 'FC27' && hasRetentionEvents(events)) void options.retentionLedger.sync(room).catch(() => undefined);
   });
   const hub = new RealtimeHub(manager, engine, app.log, managerMode, options.presenceStore);
   const recovered = await manager.recover();
-  if (options.retentionLedger) for (const room of recovered) if (room.retention) void options.retentionLedger.sync(room).catch(() => undefined);
+  if (options.retentionLedger) for (const room of recovered) if (room.retention && room.settings.playerPoolSource !== 'FC27') void options.retentionLedger.sync(room).catch(() => undefined);
   if (options.timersEnabled !== false) for (const room of recovered) timers.schedule(room);
   app.decorateRequest('auth');
   app.addHook('preValidation', async request => {
@@ -126,8 +129,9 @@ export async function buildApp(options: AppOptions) {
   app.get('/api/health', async () => ({ status: 'ok', serverTime: clock.now() }));
   registerManagerRoutes(app, managerMode);
   registerProfileRoutes(app, manager, options.database);
-  registerPlayerRoutes(app, manager.players, manager.fc26);
-  registerFc26Routes(app, manager.fc26, manager);
+  registerPlayerRoutes(app, manager.players, manager.fc26, manager.fc27);
+  registerFc26Routes(app, manager.fc26, manager, manager.fc27);
+  registerFc27Routes(app, manager.fc27);
   registerPoolImportRoutes(app, manager);
   registerRestoreRoutes(app, manager, options.profileDirectory ?? (options.database ? new PostgresProfileDirectory(options.database) : undefined));
   registerRoomRoutes(app, manager, options.recommendationService ?? new DeterministicRecommendationService(), hub);

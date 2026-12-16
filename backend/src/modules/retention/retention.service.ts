@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Player, Room, RoomRetention, RetentionDraft, RetentionPhase, RetentionPick, RetentionSnapshot, RetentionTurn, Team } from '../../domain/types.js';
 import { requireThat } from '../../domain/errors.js';
 import { toCr } from '../../domain/money.js';
-import { fc26BasePriceUnits } from '../../domain/pricing.js';
+import { roomBasePriceUnits } from '../../domain/pricing.js';
 import { RETENTION_MAX_PER_TEAM, RETENTION_PRICE_CR, RETENTION_PRICE_UNITS } from '../../domain/retention.js';
 import type { RoomSettings } from '../../schemas/settings.js';
 
@@ -45,9 +45,10 @@ function requireActiveTurn(room: Room, actor: Team, userId: string, hostMayAct =
   return { retention, team };
 }
 
-const snapshotOf = (player: Player, topRatingThreshold: number): RetentionSnapshot => ({ ...structuredClone(player),
+const retentionSource = (room: Pick<Room, 'settings'>): 'FC26' | 'FC27' => room.settings.playerPoolSource === 'FC27' ? 'FC27' : 'FC26';
+const snapshotOf = (player: Player, topRatingThreshold: number, source: 'FC26' | 'FC27'): RetentionSnapshot => ({ ...structuredClone(player),
   // Prices are recomputed from rating and draft pool; the catalog value is never trusted.
-  basePriceUnits: fc26BasePriceUnits({ overall: player.ovr, draftPool: player.draftPool ?? 'REGULAR' }, topRatingThreshold) });
+  basePriceUnits: roomBasePriceUnits(source, { overall: player.ovr, draftPool: player.draftPool }, topRatingThreshold) });
 
 /** Host: freezes the team order (room.teams order) and opens Team 1's turn. */
 export function startRetention(room: Room): RoomRetention {
@@ -65,7 +66,7 @@ export function startRetention(room: Room): RoomRetention {
 /** The active team reserves a player (an unconfirmed draft). */
 export function draftPlayer(room: Room, actor: Team, player: Player | null, userId: string, now: number, topRatingThreshold: number): RetentionDraft {
   const { retention, team } = requireActiveTurn(room, actor, userId);
-  requireThat(player, 'RETENTION_PLAYER_NOT_FOUND', 'Player is not in the FC26 database.', 404);
+  requireThat(player, 'RETENTION_PLAYER_NOT_FOUND', 'Player is not in this auction\'s player database.', 404);
   requireThat(!retention.picks.some(p => p.playerId === player.id), 'PLAYER_ALREADY_RETAINED', 'Another team has already retained this player.', 409);
   const existing = draftsOf(retention).find(d => d.playerId === player.id);
   requireThat(!existing || existing.teamId !== team.id, 'ALREADY_SELECTED', 'You have already selected this player.', 409);
@@ -75,7 +76,7 @@ export function draftPlayer(room: Room, actor: Team, player: Player | null, user
   requireThat(team.playerIds.length + held < room.settings.maxSquadSize, 'SQUAD_FULL', 'Squad is already full.', 409);
   const purse = purseAfterConfirmedUnits(room, team) - teamDrafts(room, team.id).length * RETENTION_PRICE_UNITS;
   requireThat(purse >= RETENTION_PRICE_UNITS, 'INSUFFICIENT_PURSE', 'Not enough purse to retain this player.', 409);
-  const draft: RetentionDraft = { teamId: team.id, playerId: player.id, snapshot: snapshotOf(player, topRatingThreshold), at: now };
+  const draft: RetentionDraft = { teamId: team.id, playerId: player.id, snapshot: snapshotOf(player, topRatingThreshold, retentionSource(room)), at: now };
   draftsOf(retention).push(draft);
   return draft;
 }
@@ -138,7 +139,7 @@ export function finalizeRetentions(room: Room, now: number, topRatingThreshold: 
     room.purchases.push({ id: randomUUID(), playerId: pick.playerId, teamId: team.id, priceUnits: pick.priceUnits, bidCount: 0, at: now,
       durationMs: 0, acquisitionType: 'RETENTION', isRetained: true });
     room.players.push({ ...structuredClone(player), status: 'SOLD', round: 0,
-      basePriceUnits: fc26BasePriceUnits({ overall: player.ovr, draftPool: player.draftPool ?? 'REGULAR' }, topRatingThreshold) });
+      basePriceUnits: roomBasePriceUnits(retentionSource(room), { overall: player.ovr, draftPool: player.draftPool }, topRatingThreshold) });
   }
   retention.phase = 'FINALIZED';
   retention.finalizedAt = now;

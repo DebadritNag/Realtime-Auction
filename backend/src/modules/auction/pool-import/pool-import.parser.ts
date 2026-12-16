@@ -1,13 +1,13 @@
 import { requireThat } from '../../../domain/errors.js';
 import { toUnits } from '../../../domain/money.js';
-import { defaultPoolBasePriceCr, fc26BasePriceUnits, type DraftPool } from '../../../domain/pricing.js';
+import { defaultPoolBasePriceCr, roomBasePriceUnits, type DraftPool } from '../../../domain/pricing.js';
 import type { Player } from '../../../domain/types.js';
 import { fc26RecordFromEntry, fc26RowSchema } from '../../fc26/fc26.importer.js';
 import { broadPosition, isKnownPosition, potForPosition } from '../../fc26/fc26.positions.js';
 import { csvRowToPlayer, parseCsv } from '../../players/player.service.js';
 import { POOL_IMPORT_LIMITS, type PoolCandidate } from './pool-import.types.js';
 
-export interface PricingContext { roomSource: 'DEFAULT' | 'FC26'; topRatingThreshold: number; minimumBasePriceUnits: number }
+export interface PricingContext { roomSource: 'DEFAULT' | 'FC26' | 'FC27'; topRatingThreshold: number; minimumBasePriceUnits: number }
 const FC26_COLUMNS = 'player_id, player_positions, overall, short_name (or long_name); optional potential, nationality_name, club_name, league_name, age, preferred_foot, pace, shooting, passing, dribbling, defending, physic, player_face_url, draft_pool, underdog_tag';
 const DEFAULT_COLUMNS = 'player_id, name, overall, auction_group (GK/DEF/MID/ATT) or position; optional club, nationality, age, preferred_foot, image_url, pace, shooting, passing, dribbling, defending, physical, secondary_positions, league, rating_tier';
 const DEFAULT_GROUPS = new Set(['GK', 'DEF', 'MID', 'ATT']);
@@ -21,9 +21,9 @@ export function sanitizeFileName(name: string | undefined): string {
 }
 /** The server owns the price: it is recomputed from rating and draft pool for the room's source. Client prices are ignored. */
 export function priceUnits(player: { ovr: number; draftPool?: DraftPool | undefined }, ctx: PricingContext): number {
-  const units = ctx.roomSource === 'FC26'
-    ? fc26BasePriceUnits({ overall: player.ovr, draftPool: player.draftPool ?? 'REGULAR' }, ctx.topRatingThreshold)
-    : toUnits(defaultPoolBasePriceCr(player.ovr));
+  const units = ctx.roomSource === 'DEFAULT'
+    ? toUnits(defaultPoolBasePriceCr(player.ovr))
+    : roomBasePriceUnits(ctx.roomSource, { overall: player.ovr, draftPool: player.draftPool }, ctx.topRatingThreshold);
   return Math.max(units, ctx.minimumBasePriceUnits);
 }
 const isUnderdogRow = (row: Record<string, string>): boolean =>

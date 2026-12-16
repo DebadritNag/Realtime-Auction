@@ -5,6 +5,7 @@ import { requireThat, DomainError } from '../../domain/errors.js';
 import { SerialQueue, type RoomLock } from '../../utils/serial-queue.js';
 import { parseSettings, settingsSchema, type RoomSettings } from '../../schemas/settings.js';
 import type { Fc26Catalog } from '../fc26/fc26.catalog.js';
+import type { Fc27Catalog } from '../fc27/fc27.catalog.js';
 import { toUnits } from '../../domain/money.js';
 import type { Clock } from '../auction/timer.service.js';
 import { assertRoom } from '../auction/squad.service.js';
@@ -27,9 +28,13 @@ export class RoomManager {
   private readonly listeners = new Set<CommitListener>();
   constructor(readonly repository: RoomRepository, readonly players: PlayerRepository, readonly clock: Clock,
     readonly lock: RoomLock = new SerialQueue(), private hydrator: RoomRuntimeHydrator = new ValidatingHydrator(),
-    readonly fc26?: Fc26Catalog) {}
+    readonly fc26?: Fc26Catalog, readonly fc27?: Fc27Catalog) {}
   /** Reject the FC26 source when no FC26 players are loaded. */
   async assertPoolSource(settings: RoomSettings): Promise<void> {
+    if (settings.playerPoolSource === 'FC27') {
+      requireThat(this.fc27 && (await this.fc27.stats()).total > 0, 'FC27_CATALOG_EMPTY', 'The FC27 database has no players. Check the FC27 dataset files.', 409);
+      return;
+    }
     if (settings.playerPoolSource !== 'FC26') return;
     requireThat(this.fc26 && (await this.fc26.stats()).total > 0, 'FC26_CATALOG_EMPTY',
       'The FC26 database has no players. Import the FC26 CSV files first.', 409);

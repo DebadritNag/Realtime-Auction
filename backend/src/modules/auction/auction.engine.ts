@@ -3,9 +3,9 @@ import type { Room } from '../../domain/types.js';
 import { requireThat } from '../../domain/errors.js';
 import { toCr, toUnits } from '../../domain/money.js';
 import { settingsSchema, parseSettings } from '../../schemas/settings.js';
-import { fc26BasePriceUnits } from '../../domain/pricing.js';
+import { fc26BasePriceUnits, roomBasePriceUnits } from '../../domain/pricing.js';
 import type { RoomManager, PendingEvent } from '../rooms/room.manager.js';
-import { requireHost, requireMember } from '../rooms/room.service.js';
+import { assertPoolSourceLocked, requireHost, requireMember } from '../rooms/room.service.js';
 import { transitionPlayer, transitionRoom } from './auction.state-machine.js';
 import { minimumNextBid, validateBid } from './bid.service.js';
 import { remainingBudget } from './budget.service.js';
@@ -56,7 +56,8 @@ export class AuctionEngine {
           highestBidderTeamId: team.id, minimumNextBidCr: toCr(minimumNextBid(room)!), endsAt: active.endsAt, bidCount: active.bidCount } });
       } else if (command.type === 'RETAIN_PLAYER') {
         // Member-level: the server decides whose turn it is. Prices and the player come from the server catalog.
-        const player = this.manager.fc26 ? await this.manager.fc26.get(command.payload.playerId) : null;
+        const catalog = room.settings.playerPoolSource === 'FC27' ? this.manager.fc27 : this.manager.fc26;
+        const player = catalog ? await catalog.get(command.payload.playerId) : null;
         const draft = draftPlayer(room, team, player, userId, now, this.manager.fc26?.topRatingThreshold ?? 90);
         // Only the player id is broadcast: other teams learn that the player is unavailable, never who picked it.
         events.push({ type: 'RETENTION_PLAYER_RESERVED', payload: { playerId: draft.playerId } });
@@ -95,7 +96,25 @@ export class AuctionEngine {
             requireThat(['OFF', 'FINALIZED'].includes(retentionPhase(room)), 'RETENTION_NOT_FINALIZED', 'Finalize player retentions before starting the auction.', 409);
             requireThat(room.teams.length >= room.settings.minimumParticipants, 'NOT_ENOUGH_PARTICIPANTS', 'Not enough participants.');
             requireThat(!room.teams.some(isUnclaimed), 'RESTORE_TEAMS_UNCLAIMED', 'Every restored team needs a manager before the auction can start.', 409);
-            if (room.settings.playerPoolSource === 'FC26') {
+            if (room.settings.playerPoolSource === 'FC27') {
+              const fc27 = this.manager.fc27;
+              requireThat(fc27, 'FC27_UNAVAILABLE', 'FC27 database is not configured on this server.', 503);
+              const { playerIds, potIds } = room.settings.playerPoolConfig;
+              // Players already owned (for example retained before the auction) stay in the room and leave the pool.
+              const kept = room.players.filter(p => p.status === 'SOLD');
+              const taken = new Set(kept.map(p => p.id));
+              const pool = (await fc27.list()).filter(p => !taken.has(p.id) && (!playerIds || playerIds.includes(p.id)) && (!potIds || potIds.includes(p.potId)));
+              requireThat(pool.length > 0, 'EMPTY_PLAYER_POOL', 'Player pool is empty.');
+              if (playerIds) requireThat(playerIds.every(id => taken.has(id) || pool.some(p => p.id === id)),
+                'INVALID_PLAYER_POOL', 'One or more selected players are missing or excluded by pot filters.');
+              // The FC27 pool is small: every team must be able to reach the minimum squad from what is left.
+              const needed = room.teams.reduce((sum, t) => sum + Math.max(0, room.settings.minSquadSize - t.playerIds.length), 0);
+              requireThat(pool.length >= needed, 'POOL_TOO_SMALL',
+                `The FC27 pool has ${pool.length} available players but ${room.teams.length} teams need ${needed} to reach the minimum squad of ${room.settings.minSquadSize}.`, 409);
+              // Base prices are recomputed here from the actual OVR; stored or client values are never trusted.
+              room.players = [...kept, ...pool.map(p => ({ ...p, status: 'WAITING' as const, round: 0,
+                basePriceUnits: roomBasePriceUnits('FC27', { overall: p.ovr }) }))];
+            } else if (room.settings.playerPoolSource === 'FC26') {
               const fc26 = this.manager.fc26;
               requireThat(fc26, 'FC26_UNAVAILABLE', 'FC26 database is not configured on this server.', 503);
               const { playerIds, potIds } = room.settings.playerPoolConfig;
@@ -252,6 +271,7 @@ export class AuctionEngine {
           case 'UPDATE_SETTINGS': {
             requireThat(room.status === 'LOBBY', 'INVALID_STATE', 'Settings are locked.', 409);
             const settings = parseSettings({ ...room.settings, ...command.payload.settings });
+            assertPoolSourceLocked(room, settings);
             await this.manager.assertPoolSource(settings);
             requireThat(settings.numberOfTeams >= room.teams.length, 'ROOM_FULL', 'Capacity below membership.');
             assertRetentionSettingsUnlocked(room, settings);

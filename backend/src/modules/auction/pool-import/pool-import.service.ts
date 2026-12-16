@@ -31,6 +31,8 @@ export class PoolImportService {
     const ctx = this.context(room);
     const contentHash = createHash('sha256').update(JSON.stringify([input.source, input.csv ?? null, unique(input.playerIds) ?? null,
       unique(input.potIds) ?? null, input.search ?? null])).digest('hex');
+    // CSV formats cannot carry FC27 ids safely: FC27 rooms only accept the FC27 catalog.
+    requireThat(!(input.source === 'CSV' && room.settings.playerPoolSource === 'FC27'), 'SOURCE_MISMATCH', 'FC27 auctions cannot import CSV files; add players from the FC27 database.', 409);
     if (input.source === 'CSV') {
       return { sourceKind: 'CSV', sourceFile: sanitizeFileName(input.fileName), candidates: csvCandidates(input.csv, ctx), contentHash };
     }
@@ -38,6 +40,12 @@ export class PoolImportService {
     const tokens = (input.search ?? '').toLowerCase().split(/\s+/).filter(Boolean);
     const matches = (p: Player) => (!ids || ids.includes(p.id)) && (!pots || pots.includes(p.potId))
       && tokens.every(t => [p.name, p.fullName, p.club, p.nationality, p.id].filter(Boolean).join(' ').toLowerCase().includes(t));
+    if (input.source === 'FC27_DATABASE') {
+      requireThat(room.settings.playerPoolSource === 'FC27', 'SOURCE_MISMATCH', 'This room does not use the FC27 player source.', 409);
+      requireThat(this.manager.fc27, 'FC27_UNAVAILABLE', 'FC27 database is not configured on this server.', 503);
+      const found = (await this.manager.fc27.list()).filter(matches);
+      return { sourceKind: 'FC27_DATABASE', sourceFile: 'FC27 database', candidates: playerCandidates(found, ctx), contentHash };
+    }
     if (input.source === 'FC26_DATABASE') {
       requireThat(room.settings.playerPoolSource === 'FC26', 'SOURCE_MISMATCH', 'This room does not use the FC26 player source.', 409);
       requireThat(this.manager.fc26, 'FC26_UNAVAILABLE', 'FC26 database is not configured on this server.', 503);

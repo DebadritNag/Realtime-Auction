@@ -11,6 +11,12 @@ export interface Player {
   // FC26 database fields (optional: absent for the default FC24 pool and for old snapshots).
   fullName?: string; potential?: number; positions?: string[];
   draftPool?: 'REGULAR' | 'UNDERDOG'; playerTag?: 'UNDERDOG'; sourceCategory?: string; sourceCategories?: string[];
+  // FC27 database fields (absent for the default pool and FC26). `database` is the catalog the player came from.
+  // `attributeSet` decides which stat set is shown: GK players carry `gkStats` and an empty `stats`, outfield players carry `stats` only.
+  database?: 'FC26' | 'FC27'; attributeSet?: 'OUTFIELD' | 'GK'; gkStats?: Record<string, number>;
+  sourceId?: string; leagueId?: string; skillMoves?: number; weakFoot?: number; traits?: string[]; birthdate?: string;
+  /** Detail attributes of the source dataset (outfield and goalkeeper), optional. */
+  attributes?: Record<string, number>;
 }
 /** Metadata of a player added to a live auction. FOLLOW plays after all regular waiting players; HELD waits for the host. */
 export interface PoolMeta {
@@ -22,7 +28,7 @@ export interface AuctionPlayer extends Player { status: PlayerStatus; round: num
   restoredFromSnapshot?: true; restoreSource?: 'FC26' | 'DEFAULT_POOL' | 'MANUAL' }
 export interface PoolImportRowResult { row: number; playerId: string; name: string; code: string; reason: string }
 export interface PoolImportBatch {
-  batchId: string; contentHash: string; at: number; by: string; sourceKind: 'CSV' | 'FC26_DATABASE' | 'DEFAULT_POOL';
+  batchId: string; contentHash: string; at: number; by: string; sourceKind: 'CSV' | 'FC26_DATABASE' | 'FC27_DATABASE' | 'DEFAULT_POOL';
   sourceFile: string; totalRecords: number; addedPlayerIds: string[]; addedRows: { row: number; playerId: string }[]; categoryCounts: Record<string, number>; heldCount: number;
   skipped: PoolImportRowResult[]; rejected: PoolImportRowResult[];
 }

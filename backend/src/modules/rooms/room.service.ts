@@ -25,6 +25,13 @@ function renameRestoredTeam(room: Room, team: Team, input: { teamName?: string; 
   if (input.teamLogoUrl && input.teamLogoUrl !== team.logoUrl) { requireThat(room.status === 'LOBBY', 'INVALID_STATE', 'Teams can only be changed in the lobby.', 409); team.logoUrl = input.teamLogoUrl; }
   if (input.teamLogoEmoji && input.teamLogoEmoji !== team.logoEmoji) { requireThat(room.status === 'LOBBY', 'INVALID_STATE', 'Teams can only be changed in the lobby.', 409); team.logoEmoji = input.teamLogoEmoji; }
 }
+/** The player database chosen at room creation is fixed for the life of the room. */
+export function assertPoolSourceLocked(room: Room, next: RoomSettings): void {
+  // Restored rooms carry their own (earlier) RESTORE_SETTINGS_LOCKED rule.
+  if (room.restore) return;
+  requireThat(next.playerPoolSource === room.settings.playerPoolSource, 'PLAYER_SOURCE_LOCKED',
+    'The player database is fixed when the auction is created and cannot be changed.', 409);
+}
 export class RoomService {
   constructor(private manager: RoomManager) {}
   async join(code: string, userId: string, input: { teamName?: string; teamLogoUrl?: string; teamLogoEmoji?: string; restoredTeamId?: string }, managerUsername?: string): Promise<Team> {
@@ -88,6 +95,7 @@ export class RoomService {
       requireHost(room, userId);
       requireThat(room.status === 'LOBBY', 'INVALID_STATE', 'Settings are locked after auction start.', 409);
       const settings = parseSettings({ ...room.settings, ...patch });
+      assertPoolSourceLocked(room, settings);
       await this.manager.assertPoolSource(settings);
       requireThat(settings.numberOfTeams >= room.teams.length, 'ROOM_FULL', 'Cannot reduce capacity below membership.');
       assertRetentionSettingsUnlocked(room, settings);

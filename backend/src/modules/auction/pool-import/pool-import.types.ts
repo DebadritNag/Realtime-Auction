@@ -1,7 +1,7 @@
 import type { Player, PoolImportRowResult } from '../../../domain/types.js';
 import type { CategoryState } from './pool-additions.js';
 
-export type PoolImportSource = 'CSV' | 'FC26_DATABASE' | 'DEFAULT_POOL';
+export type PoolImportSource = 'CSV' | 'FC26_DATABASE' | 'FC27_DATABASE' | 'DEFAULT_POOL';
 export interface PoolImportInput {
   source: PoolImportSource; fileName?: string | undefined; csv?: string | undefined; playerIds?: string[] | undefined;
   potIds?: string[] | undefined; search?: string | undefined; batchId?: string | undefined;

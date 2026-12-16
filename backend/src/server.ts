@@ -17,6 +17,8 @@ import { resolveFc26Config } from './modules/fc26/fc26.config.js';
 import { PostgresPresenceStore } from './realtime/presence.js';
 import { PostgresRetentionLedger } from './modules/retention/retention.ledger.js';
 import { MemoryFc26Catalog, PostgresFc26Catalog, type Fc26Catalog } from './modules/fc26/fc26.catalog.js';
+import { resolveFc27Config } from './modules/fc27/fc27.config.js';
+import { MemoryFc27Catalog } from './modules/fc27/fc27.catalog.js';
 
 const env = readEnvironment();
 
@@ -77,6 +79,13 @@ catch (error) {
   fc26 = new MemoryFc26Catalog(fc26Config);
   try { await importFc26(fc26); } catch { console.warn('[fc26] in-memory import failed; FC26 source unavailable'); }
 }
+// -- FC27 CSV database -----------------------------------------------------
+// In-memory only (static files, ids namespaced as fc27:<id>); a missing dataset never blocks boot.
+const fc27 = new MemoryFc27Catalog(resolveFc27Config(env));
+try {
+  const report = await fc27.importAll();
+  console.log(`[fc27] imported=${report.imported} skippedDuplicates=${report.skippedDuplicates} invalidRows=${report.invalidRows.length} missingFiles=${report.missingFiles.length}`);
+} catch { console.warn('[fc27] import failed; FC27 source unavailable'); }
 const liveRepository=env.STORAGE==='postgres'&&managerDb?new PostgresLiveRoomRepository(managerDb):null;
 if(liveRepository){
   try{await liveRepository.assertReady();console.log('[auction] storage=postgres');}
@@ -106,6 +115,7 @@ const { app } = await buildApp({
   repository: auctionRepository,
   playerRepository: await CatalogPlayerRepository.fromDefaultPool(),
   fc26,
+  fc27,
 });
 
 retentionLedger?.setLogger(app.log);

@@ -4,7 +4,8 @@ import { toCr } from '../../domain/money.js';
 import { remainingBudget, getMaximumPermittedBid } from '../auction/budget.service.js';
 import type { RoomSettings } from '../../schemas/settings.js';
 export function publicPlayer(player: Player) {
-  const { basePriceUnits, ...rest } = player;
+  // FC27 detail attributes stay out of room DTOs and events (served by /api/fc27/players); card stats are always included.
+  const { basePriceUnits, attributes: _detailAttributes, ...rest } = player;
   return { ...rest, basePriceCr: toCr(basePriceUnits) };
 }
 export function publicTeam(team: Team, settings: RoomSettings, retention?: RoomRetention, restore?: RoomRestore) {

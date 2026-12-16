@@ -12,3 +12,22 @@ export function fc26BasePriceUnits(player: { overall: number; draftPool: DraftPo
   if (player.draftPool === 'UNDERDOG') return toUnits(UNDERDOG_BASE_PRICE_CR);
   return toUnits(player.overall >= threshold ? TOP_BASE_PRICE_CR : MEDIUM_BASE_PRICE_CR);
 }
+/** FC27 base prices depend only on the player's actual OVR (never on position, file or client input). */
+export const FC27_LOW_MAX_OVR = 83;
+export const FC27_MID_MAX_OVR = 88;
+export const FC27_LOW_BASE_PRICE_CR = 1;
+export const FC27_MID_BASE_PRICE_CR = 3;
+export const FC27_TOP_BASE_PRICE_CR = 5;
+export function fc27BasePriceUnits(player: { overall: number }): number {
+  const { overall } = player;
+  return toUnits(overall <= FC27_LOW_MAX_OVR ? FC27_LOW_BASE_PRICE_CR : overall <= FC27_MID_MAX_OVR ? FC27_MID_BASE_PRICE_CR : FC27_TOP_BASE_PRICE_CR);
+}
+/**
+ * Dispatcher for catalog-priced rooms. FC26 keeps its Underdog/threshold rule, FC27 uses the OVR ladder.
+ * The default pool is not priced here (its prices come from the player repository).
+ */
+export function roomBasePriceUnits(source: 'FC26' | 'FC27', player: { overall: number; draftPool?: DraftPool | undefined },
+  fc26Threshold: number = DEFAULT_TOP_RATING_THRESHOLD): number {
+  return source === 'FC27' ? fc27BasePriceUnits(player)
+    : fc26BasePriceUnits({ overall: player.overall, draftPool: player.draftPool ?? 'REGULAR' }, fc26Threshold);
+}
