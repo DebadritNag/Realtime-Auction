@@ -1,6 +1,6 @@
 import {SafeDialogueProvider,LLMNegotiationDialogueProvider,GroqNegotiationDialogueProvider} from './modules/manager-mode/negotiation/dialogue.provider.js';
 import { loadManagerAuction } from './modules/manager-mode/auction-snapshot.repository.js';
-import { archiveCompletedAuction } from './modules/manager-mode/completed-auction-archive.js';
+import { archiveCompletedAuction } from './modules/archive/completed-auction-archive.js';
 import { MemoryManagerRepository } from './modules/manager-mode/manager.repository.js';
 import { PostgresManagerRepository, PostgresManagerIdentityRepository } from './modules/manager-mode/postgres-manager.repository.js';
 import { z } from 'zod';

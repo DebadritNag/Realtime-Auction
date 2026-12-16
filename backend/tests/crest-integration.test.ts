@@ -8,7 +8,7 @@ import { MemoryFc26Catalog } from '../src/modules/fc26/fc26.catalog.js';
 import { resolveFc26Config } from '../src/modules/fc26/fc26.config.js';
 import { ManagerModeService } from '../src/modules/manager-mode/manager.service.js';
 import { MemoryManagerRepository } from '../src/modules/manager-mode/manager.repository.js';
-import { buildArchiveRows } from '../src/modules/manager-mode/completed-auction-archive.js';
+import { buildArchiveRows } from '../src/modules/archive/completed-auction-archive.js';
 import { DeterministicRecommendationService } from '../src/modules/recommendations/recommendation.service.js';
 import { calculateResults } from '../src/modules/results/result.service.js';
 import { roomState } from '../src/modules/rooms/room-state.js';

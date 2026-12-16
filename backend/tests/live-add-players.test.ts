@@ -9,7 +9,7 @@ import { PoolImportService } from '../src/modules/auction/pool-import/pool-impor
 import type { PoolImportInput } from '../src/modules/auction/pool-import/pool-import.types.js';
 import { MemoryFc26Catalog } from '../src/modules/fc26/fc26.catalog.js';
 import { resolveFc26Config } from '../src/modules/fc26/fc26.config.js';
-import { archiveCompletedAuction } from '../src/modules/manager-mode/completed-auction-archive.js';
+import { archiveCompletedAuction } from '../src/modules/archive/completed-auction-archive.js';
 import { CatalogPlayerRepository, demoPlayers } from '../src/modules/players/player.service.js';
 import { roomState } from '../src/modules/rooms/room-state.js';
 import { RoomManager } from '../src/modules/rooms/room.manager.js';

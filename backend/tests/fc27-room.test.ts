@@ -11,7 +11,7 @@ import { MemoryFc26Catalog } from '../src/modules/fc26/fc26.catalog.js';
 import { resolveFc26Config } from '../src/modules/fc26/fc26.config.js';
 import { MemoryFc27Catalog, type Fc27Catalog } from '../src/modules/fc27/fc27.catalog.js';
 import { resolveFc27Config } from '../src/modules/fc27/fc27.config.js';
-import { archiveCompletedAuction } from '../src/modules/manager-mode/completed-auction-archive.js';
+import { archiveCompletedAuction } from '../src/modules/archive/completed-auction-archive.js';
 import { CatalogPlayerRepository, demoPlayers } from '../src/modules/players/player.service.js';
 import { roomState } from '../src/modules/rooms/room-state.js';
 import { RoomManager } from '../src/modules/rooms/room.manager.js';

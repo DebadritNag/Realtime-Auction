@@ -12,7 +12,7 @@ import { RoomManager } from '../src/modules/rooms/room.manager.js';
 import { AuctionEngine } from '../src/modules/auction/auction.engine.js';
 import { TimerService } from '../src/modules/auction/timer.service.js';
 import { CatalogPlayerRepository, demoPlayers } from '../src/modules/players/player.service.js';
-import { archiveCompletedAuction } from '../src/modules/manager-mode/completed-auction-archive.js';
+import { archiveCompletedAuction } from '../src/modules/archive/completed-auction-archive.js';
 import { loadManagerAuction } from '../src/modules/manager-mode/auction-snapshot.repository.js';
 import { readEnvironment } from '../src/config/env.js';
 import { FakeLiveSql } from './helpers-pg-double.js';

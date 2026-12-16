@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archiveSplit } from '../src/modules/manager-mode/auction-snapshot.repository.js';
+import { archiveSplit } from '../src/modules/archive/completed-auction-reader.js';
 import { archiveRemainingUnits, archiveSpentUnits } from '../src/domain/purse.js';
 
 describe('archive read-back keeps crest spend (no runtime snapshot)', () => {

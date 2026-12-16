@@ -8,7 +8,7 @@ import { StaticTokenAuthService } from '../src/modules/auth-context/auth.service
 import { CatalogPlayerRepository, demoPlayers } from '../src/modules/players/player.service.js';
 import { MemoryRoomRepository } from '../src/repositories/memory.js';
 import { ValidatingHydrator } from '../src/modules/rooms/room.manager.js';
-import { archiveCompletedAuction } from '../src/modules/manager-mode/completed-auction-archive.js';
+import { archiveCompletedAuction } from '../src/modules/archive/completed-auction-archive.js';
 import { ManagerModeService } from '../src/modules/manager-mode/manager.service.js';
 import { PostgresManagerRepository } from '../src/modules/manager-mode/postgres-manager.repository.js';
 import { DomainError } from '../src/domain/errors.js';
