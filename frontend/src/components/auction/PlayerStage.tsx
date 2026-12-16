@@ -44,11 +44,13 @@ export function PlayerStage({ player, status, currentBid, highestBidder, soldPri
           </span>
         ) : null}
       </div>
-      <div className="auction-stamp-host" data-testid="player-card-host">
-        <PlayerAuctionCard player={player} variant="auction" />
-        <ResultStamp playerId={player?.id} />
+      <div className="player-stage-body">
+        <div className="auction-stamp-host" data-testid="player-card-host">
+          <PlayerAuctionCard player={player} variant="auction" />
+          <ResultStamp playerId={player?.id} />
+        </div>
       </div>
-      {player?.isRetained ? <AcquisitionBadge variant="detail" retained teamName={player.soldToTeamName} costCr={player.soldPrice} className="m-3" /> : null}
+      {player?.isRetained ? <div className="player-stage-extra"><AcquisitionBadge variant="detail" retained teamName={player.soldToTeamName} costCr={player.soldPrice} className="m-3" /></div> : null}
     </section>
   );
 }

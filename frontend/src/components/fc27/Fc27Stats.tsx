@@ -4,8 +4,8 @@ import { attributeRows, formatAttribute, GK_ATTRIBUTE_NAMES, isGoalkeeperSet, ty
 
 export interface Fc27StatsProps {
   player: AttributePlayer;
-  /** grid: card face (6 columns), compact: inline row for lists, tiles: 3x2 detail layout. */
-  layout?: "grid" | "compact" | "tiles";
+  /** grid: card face (6 columns), compact: inline row for lists, tiles: 3x2 detail layout, row: six equal boxes in one line (live landscape card). */
+  layout?: "grid" | "compact" | "tiles" | "row";
   className?: string;
 }
 
@@ -31,6 +31,18 @@ export function Fc27Stats({ player, layout = "grid", className = "" }: Fc27Stats
           </span>
         ))}
       </div>
+    );
+  }
+  if (layout === "row") {
+    return (
+      <dl className={`live-player-stats pc-stats ${className}`} data-testid="fc27-stats" data-attribute-set={kind}>
+        {rows.map(r => (
+          <div key={r.key} data-stat={r.label} title={gk ? GK_ATTRIBUTE_NAMES[r.label] : undefined}>
+            <dt>{r.label}</dt>
+            <dd className={tone(r.value)}>{formatAttribute(r.value)}</dd>
+          </div>
+        ))}
+      </dl>
     );
   }
   const cols = layout === "tiles" ? "grid-cols-3" : "grid-cols-3 sm:grid-cols-6";

@@ -7,6 +7,7 @@ import { UnderdogTag, NewTag } from "@/components/shared/UnderdogTag";
 import { Fc27Stats } from "@/components/fc27/Fc27Stats";
 import { formatCr } from "@/lib/utils";
 import { potLabel } from "@/lib/pots";
+import { LandscapeCard } from "@/components/auction/LandscapeCard";
 
 export type Fc27CardVariant = "live" | "full" | "compact" | "slot";
 
@@ -79,6 +80,30 @@ export function Fc27PlayerCard({ player, variant = "full", className = "" }: Fc2
   }
 
   const live = variant === "live";
+  if (live) {
+    const facts = [
+      player.age != null ? { label: "Age", value: player.age } : null,
+      player.preferredFoot ? { label: "Foot", value: player.preferredFoot } : null,
+      player.skillMoves != null ? { label: "SM", value: player.skillMoves } : null,
+      player.weakFoot != null ? { label: "WF", value: player.weakFoot } : null,
+    ].filter((f): f is { label: string; value: string | number } => f !== null);
+    const also = player.positions && player.positions.length > 1 ? " \u00b7 also " + player.positions.filter(p => p !== position).join(" / ") : "";
+    return (
+      <LandscapeCard
+        ariaLabel="Current player" tone={player.ovr >= 89 ? "gold" : "default"}
+        attrs={{ "data-testid": "fc27-card", "data-variant": variant, "data-attribute-set": gk ? "GK" : "OUTFIELD", "data-player-id": player.id }}
+        ovr={player.ovr} position={position} positionTestId="fc27-position"
+        ratingExtra={gk ? <span className="pc-gk" data-testid="fc27-gk-marker">GOALKEEPER</span> : undefined}
+        portrait={<PlayerImage player={imageSource(player)} alt={player.name} className="h-full w-full" />}
+        name={<>{player.name}<UnderdogTag player={player} /><NewTag player={player} /></>}
+        meta={[player.club, player.nationality].filter(Boolean).join(" \u00b7 ") || undefined}
+        sub={potLabel(player.pot) + also} facts={facts}
+        basePrice={formatCr(player.basePrice)} basePriceTestId="fc27-base-price"
+        tag={<span className={`pc-tier ${t.text}`}>{t.label}</span>}
+        stats={<Fc27Stats player={player} layout="row" />}
+      />
+    );
+  }
   return (
     <section
       className={`relative mx-auto w-full max-w-md select-none overflow-hidden rounded-[1.6rem] border-2 ${t.ring} bg-gradient-to-b from-[#0d2a3b] via-[#071722] to-[#040b12] p-5 text-slate-50 shadow-2xl ${className}`}
