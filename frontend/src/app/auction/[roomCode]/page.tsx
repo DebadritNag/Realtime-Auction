@@ -2,6 +2,7 @@
 
 import React, { useEffect, use, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isCrestPhaseActive } from "@/lib/crest";
 import { useAuctionStore } from "@/stores/auction.store";
 import { useAuthStore } from "@/stores/auth.store";
 import { useUIStore } from "@/stores/ui.store";
@@ -108,10 +109,14 @@ export default function LiveAuctionPage({
   const [activeTab, setActiveTab] = useState<AuctionTabId>("live");
 
   const playerPool = useAuctionStore(s => s.players);
+  const crestPhaseHere = snapshot?.crestAuction?.phase;
   useEffect(() => {
     if (auctionStatus === "COMPLETED") router.replace(`/results/${roomCode}`);
-    if (snapshot?.status === "LOBBY") router.replace(`/room/${roomCode}`);
-  }, [auctionStatus, snapshot?.status, roomCode, router]);
+    // Mid-crest clients that land on the player-auction route jump straight to the crest room
+    // (no LOBBY hop) so a direct /auction link during the crest phase resolves in one step.
+    else if (snapshot?.status === "LOBBY" && isCrestPhaseActive(crestPhaseHere)) router.replace(`/room/${roomCode}/crest`);
+    else if (snapshot?.status === "LOBBY") router.replace(`/room/${roomCode}`);
+  }, [auctionStatus, snapshot?.status, crestPhaseHere, roomCode, router]);
 
   const userTeam = teams.find((t) => t.isCurrentUser || t.managerId === user?.id);
   const isUserLeading =
