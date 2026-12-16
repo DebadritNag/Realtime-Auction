@@ -86,7 +86,7 @@ export function Fc27PlayerCard({ player, variant = "full", className = "" }: Fc2
       player.preferredFoot ? { label: "Foot", value: player.preferredFoot } : null,
       player.skillMoves != null ? { label: "SM", value: player.skillMoves } : null,
       player.weakFoot != null ? { label: "WF", value: player.weakFoot } : null,
-    ].filter((f): f is { label: string; value: string | number } => f !== null);
+    ].filter((f) => f !== null) as { label: string; value: React.ReactNode }[];
     const also = player.positions && player.positions.length > 1 ? " \u00b7 also " + player.positions.filter(p => p !== position).join(" / ") : "";
     return (
       <LandscapeCard

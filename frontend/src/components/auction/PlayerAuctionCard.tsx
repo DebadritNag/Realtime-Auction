@@ -170,7 +170,7 @@ function LivePlayerCard({player}: {player: Player | null}) {
     player.preferredFoot ? { label: 'Foot', value: player.preferredFoot } : null,
     player.skillMoves != null ? { label: 'SM', value: player.skillMoves } : null,
     player.weakFoot != null ? { label: 'WF', value: player.weakFoot } : null,
-  ].filter((f): f is { label: string; value: string | number } => f !== null);
+  ].filter((f) => f !== null) as { label: string; value: React.ReactNode }[];
   const meta = [player.club, [player.flagEmoji, player.nationality].filter(Boolean).join(' ')].filter(Boolean).join(' \u00b7 ');
   const also = player.positions && player.positions.length > 1 ? ' \u00b7 also ' + player.positions.filter(p => p !== position).join(' / ') : '';
   return <LandscapeCard
