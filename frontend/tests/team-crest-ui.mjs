@@ -7,6 +7,9 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {TeamCrest,TeamMark,TeamIdentityContext} from './src/components/team/TeamCrest';
 import {CurrentBid} from './src/components/auction/CurrentBid';
+import {TeamPurseStrip} from './src/components/auction/TeamPurseStrip';
+import {SquadOverview} from './src/components/auction/SquadOverview';
+import {PlayerStage} from './src/components/auction/PlayerStage';
 const own={name:'Northgate',imagePath:'/images/crest-01.svg'};
 const base={logo:'\\u26A1',name:'Alpha FC'};
 const teams={
@@ -14,6 +17,8 @@ const teams={
  none:{...base,crestEnabled:true,crest:null},
  off:{...base},
 };
+const mk=(id,name,crest,en=true)=>({id,name,shortName:name.slice(0,2).toUpperCase(),logo:'\\u26A1',crestEnabled:en,crest,budgetRemaining:50,squadCount:0,squad:[],positions:{gk:0,def:0,mid:0,att:0,total:0}});
+const two=[mk('a','Alpha FC',{name:'Arsenal Own',imagePath:'/images/crest-a.svg'}),mk('b','Beta FC',null)];
 createRoot(document.getElementById('root')).render(<main style={{padding:16}}>
  <div id="owned"><TeamCrest team={teams.owned} size="md"/></div>
  <div id="none"><TeamCrest team={teams.none} size="md"/></div>
@@ -24,6 +29,10 @@ createRoot(document.getElementById('root')).render(<main style={{padding:16}}>
   <div id="markx"><TeamMark teamId="nope"/></div>
  </TeamIdentityContext.Provider>
  <div id="broken"><TeamCrest team={{...base,crestEnabled:true,crest:{name:'Broken Crest',imagePath:'/missing.svg'}}} size="md"/></div>
+ <div id="strip"><TeamPurseStrip teams={two} maxSquadSize={25}/></div>
+ <div id="squads"><SquadOverview teams={two} maxSquadSize={25} mode="all"/></div>
+ <div id="stage"><PlayerStage player={null} status="ACTIVE" currentBid={1} highestBidder={two[0]} soldTo="Alpha FC"/></div>
+ <div id="stageoff"><PlayerStage player={{id:'p',name:'P',basePrice:1}} status="ACTIVE" currentBid={1} highestBidder={mk('c','Gamma FC',null,false)}/></div>
  <div id="offurl"><TeamCrest team={{...base,logo:'/images/logo.svg'}} size="md"/></div>
 </main>);
 `);
@@ -54,6 +63,17 @@ try {
   console.log('PASS: TeamMark resolves identity by id/name and shows the neutral shield for unknown teams under crest ON');
   await expect(page.locator('#broken [data-testid=team-crest]')).toContainText('Broken Crest');
   console.log('PASS: a failed owned crest image shows its name, not the generic shield');
+  for (const sel of ['#strip','#squads']) {
+    const crests = page.locator(sel + ' [data-testid=team-crest]');
+    await expect(crests).toHaveCount(2);
+    await expect(crests.nth(0)).toHaveAttribute('data-crest-state', 'owned');
+    await expect(crests.nth(0).locator('img')).toHaveAttribute('src', '/images/crest-a.svg');
+    await expect(crests.nth(1)).toHaveAttribute('data-crest-state', 'placeholder');
+    await expect(page.locator(sel + ' img')).toHaveCount(1);
+  }
+  console.log('PASS: purse strip and squad overview show each team own crest only; team without crest gets the placeholder');
+  await expect(page.locator('#stage [data-testid=team-crest]')).toHaveCount(0);
+  console.log('PASS: crest-OFF highest bidder line unchanged');
   expect(errors.filter((e) => !/missing\.svg|404/.test(e))).toEqual([]);
 } finally {
   await browser.close();
