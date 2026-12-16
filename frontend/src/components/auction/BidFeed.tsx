@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { TeamCrest } from "@/components/team/TeamCrest";
+import { TeamMark } from "@/components/team/TeamCrest";
 import { Bid } from "@/types";
 import { formatCr } from "@/lib/utils";
-import { useAuctionStore } from "@/stores/auction.store";
+
 import { ArrowUpRight } from "lucide-react";
 
 export interface BidFeedProps {
@@ -12,7 +12,6 @@ export interface BidFeedProps {
 }
 
 export const BidFeed: React.FC<BidFeedProps> = ({ bids }) => {
-  const teams = useAuctionStore((s) => s.teams);
   return (
     <div className="auction-bid-feed w-full rounded-2xl bg-[#0e121a] border border-[#242c3d] p-3 text-[#f8fafc]">
       <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#242c3d]/60 text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
@@ -41,7 +40,7 @@ export const BidFeed: React.FC<BidFeedProps> = ({ bids }) => {
                     index === 0 ? "text-[#00ff87]" : "text-[#64748b]"
                   }`}
                 />
-                <TeamCrest team={teams.find(t => t.id === bid.teamId) ?? { name: bid.teamName, logo: bid.teamLogo }} size="xs" />
+                <TeamMark teamId={bid.teamId} teamName={bid.teamName} size="xs" />
                 <span className="font-bold truncate text-[#f8fafc]">
                   {bid.teamName}
                 </span>

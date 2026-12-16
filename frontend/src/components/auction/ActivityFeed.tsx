@@ -3,6 +3,7 @@
 import React from "react";
 import { ArrowUpRight, Ban, BadgeCheck, ShieldCheck, UserPlus } from "lucide-react";
 import type { ActivityEntry } from "@/stores/auction.store";
+import { TeamMark } from "@/components/team/TeamCrest";
 import { formatCr } from "@/lib/utils";
 
 const ICONS = { BID: ArrowUpRight, SOLD: BadgeCheck, UNSOLD: Ban, RECALLED: Ban, SQUAD: UserPlus, RETENTION: ShieldCheck } as const;
@@ -13,7 +14,7 @@ const TONES: Record<ActivityEntry["kind"], string> = {
 const timeOf = (at: number) => new Date(at).toLocaleTimeString([], { hour12: false });
 
 function describe(e: ActivityEntry): React.ReactNode {
-  const team = <strong>{e.teamName ?? "A team"}</strong>;
+  const team = <strong>{e.teamName ? <TeamMark teamName={e.teamName} size="xs" className="mr-1 -mt-0.5" /> : null}{e.teamName ?? "A team"}</strong>;
   const player = <strong>{e.playerName ?? "the player"}</strong>;
   switch (e.kind) {
     case "BID": return <>{team} bid <strong>{formatCr(e.amountCr ?? 0)}</strong> for {player}</>;

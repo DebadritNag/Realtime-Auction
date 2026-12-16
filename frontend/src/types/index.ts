@@ -164,7 +164,7 @@ export interface RoomSettings {
   minPlayerBasePrice: number; // e.g. 2
   playerPoolSource: "default" | "csv" | "custom" | "fc26" | "fc27";
   retentionEnabled?: boolean;
-  /** Crest auction before the player auction. Default off; crestCount is 10..15. */
+  /** Crest auction before the player auction. Default off; the inventory is always the 10 real club crests (crestCount stays 10). */
   crestAuctionEnabled?: boolean;
   crestCount?: number;
   filters?: {
@@ -205,7 +205,6 @@ export interface Bid {
   teamId: string;
   teamName: string;
   teamShortName: string;
-  teamLogo: string;
   bidderId: string;
   bidderUsername: string;
   timestamp: number;

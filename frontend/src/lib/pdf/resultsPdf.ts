@@ -7,6 +7,7 @@ import {
   formatCr,
   formatDateTime,
   sanitizeFilename,
+  loadCrestImage,
 } from "./pdfHelpers";
 
 export interface ResultsPdfData {
@@ -166,7 +167,9 @@ export async function generateResultsPdf(data: ResultsPdfData): Promise<void> {
 
     currentY += 6;
 
-    const teamRows = teams.map((team) => {
+    // Crest ON: draw each team's own purchased crest in the name cell (text fallback when the image cannot load).
+    const crestPngs = await Promise.all(teams.map(async (team) => (team.crestEnabled && team.crest ? loadCrestImage(new URL(team.crest.imagePath, window.location.origin).toString()) : null)));
+    const teamRows = teams.map((team, teamIndex) => {
       const squad = team.squad || [];
       const topSigning = squad.reduce<any>((prev, curr) => {
         const prevPrice = prev?.soldPrice ?? 0;
@@ -177,7 +180,7 @@ export async function generateResultsPdf(data: ResultsPdfData): Promise<void> {
       const topSigningText = topSigning ? `${topSigning.name} (${formatCr(topSigning.soldPrice)})` : "-";
 
       return [
-        team.crestEnabled && team.crest ? `${team.name}\nCrest: ${team.crest.name}` : team.name,
+        team.crestEnabled && team.crest ? (crestPngs[teamIndex] ? `      ${team.name}` : `${team.name}\nCrest: ${team.crest.name}`) : team.name,
         team.managerUsername || "Not Assigned",
         squad.length.toString(),
         formatCr(team.budgetTotal),
@@ -218,6 +221,11 @@ export async function generateResultsPdf(data: ResultsPdfData): Promise<void> {
         4: { halign: "right", fontStyle: "bold", textColor: PDF_COLORS.amber, cellWidth: 22 },
         5: { halign: "right", fontStyle: "bold", textColor: PDF_COLORS.mint, cellWidth: 22 },
         6: { cellWidth: 40 },
+      },
+      didDrawCell: (hook: any) => {
+        if (hook.section !== "body" || hook.column.index !== 0) return;
+        const png = crestPngs[hook.row.index];
+        if (png) doc.addImage(png, "PNG", hook.cell.x + 1.5, hook.cell.y + (hook.cell.height - 6) / 2, 6, 6, undefined, "FAST");
       },
     });
 

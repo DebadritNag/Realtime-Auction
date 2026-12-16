@@ -8,6 +8,7 @@ import { ResultSummary } from "@/components/results/ResultSummary";
 import { TeamResultCard } from "@/components/results/TeamResultCard";
 import { TransferTable } from "@/components/results/TransferTable";
 import { AuctionHighlights } from "@/components/results/AuctionHighlights";
+import { TeamIdentityContext } from "@/components/team/TeamCrest";
 import { Tabs } from "@/components/ui/Tabs";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -67,6 +68,7 @@ export default function ResultsPage({
   ];
 
   return (
+    <TeamIdentityContext.Provider value={teams}>
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
       {/* Top Banner and Summary */}
       <ResultSummary analytics={analytics} teams={teams} />
@@ -153,5 +155,6 @@ export default function ResultsPage({
       )}
       <AdSlot slot={ADSENSE_SLOTS.results} className="mt-8" />
     </div>
+    </TeamIdentityContext.Provider>
   );
 }

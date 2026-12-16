@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { TeamMark } from "@/components/team/TeamCrest";
 import { api } from "@/services/api";
 import { useAuctionStore } from "@/stores/auction.store";
 
@@ -37,16 +38,16 @@ export function AuctionHistoryModal({ isOpen, onClose, roomCode }: { isOpen: boo
     <Modal isOpen={isOpen} onClose={onClose} title="Auction History" description={"Room " + roomCode} maxWidth="xl">
       <div className="space-y-4 max-h-[65vh] overflow-y-auto text-sm text-[#cbd5e1]" data-testid="history-modal">
         <section><h4 className="font-bold text-white mb-1">Sold ({sold.length})</h4>
-          {sold.length ? <ul className="space-y-1">{sold.map((a) => <li key={a.id}>{a.playerName} to {a.teamName} for {a.amountCr} Cr</li>)}</ul> : <p className="text-[#94a3b8]">No sales yet.</p>}
+          {sold.length ? <ul className="space-y-1">{sold.map((a) => <li key={a.id}>{a.playerName} to {a.teamName ? <TeamMark teamName={a.teamName} className="ml-0.5" /> : null}{a.teamName} for {a.amountCr} Cr</li>)}</ul> : <p className="text-[#94a3b8]">No sales yet.</p>}
         </section>
         <section><h4 className="font-bold text-white mb-1">Unsold ({unsold.length})</h4>
           {unsold.length ? <ul className="space-y-1">{unsold.map((p) => <li key={p.id}>{p.name}</li>)}</ul> : <p className="text-[#94a3b8]">No unsold players.</p>}
         </section>
         <section><h4 className="font-bold text-white mb-1">Recent activity</h4>
-          {activity.length ? <ul className="space-y-1">{activity.map((a) => <li key={a.id}>{a.kind}: {a.playerName ?? ""} {a.teamName ? "- " + a.teamName : ""} {a.amountCr !== undefined ? "(" + a.amountCr + " Cr)" : ""}</li>)}</ul> : <p className="text-[#94a3b8]">Nothing yet.</p>}
+          {activity.length ? <ul className="space-y-1">{activity.map((a) => <li key={a.id}>{a.kind}: {a.playerName ?? ""} {a.teamName ? <>- <TeamMark teamName={a.teamName} className="ml-0.5" />{a.teamName}</> : ""} {a.amountCr !== undefined ? "(" + a.amountCr + " Cr)" : ""}</li>)}</ul> : <p className="text-[#94a3b8]">Nothing yet.</p>}
         </section>
         <section><h4 className="font-bold text-white mb-1">All bids</h4>
-          {bids?.length ? <ul className="space-y-1">{bids.map((b) => <li key={b.id}>{playerName(b.playerId)}: {teamName(b.teamId)} {b.amountCr} Cr</li>)}</ul> : null}
+          {bids?.length ? <ul className="space-y-1">{bids.map((b) => <li key={b.id}>{playerName(b.playerId)}: <TeamMark teamId={b.teamId} />{teamName(b.teamId)} {b.amountCr} Cr</li>)}</ul> : null}
           {error ? <p role="alert" className="text-rose-300">{error}</p> : null}
           {bids === null || bids.length < total ? <Button variant="secondary" size="sm" onClick={loadMore} isLoading={busy}>Show earlier bids</Button> : null}
         </section>

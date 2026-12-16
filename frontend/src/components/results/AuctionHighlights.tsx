@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AuctionAnalytics } from "@/types";
+import { TeamMark } from "@/components/team/TeamCrest";
 import { formatCr } from "@/lib/utils";
 import { Sparkles, Flame, DollarSign, Swords, ShoppingBag, Shield } from "lucide-react";
 import { UnderdogTag } from "@/components/shared/UnderdogTag";
@@ -37,7 +38,7 @@ export const AuctionHighlights: React.FC<AuctionHighlightsProps> = ({
               <UnderdogTag player={analytics.mostExpensivePlayer.player} />
             </h4>
             <p className="text-xs text-[#94a3b8] mt-1">
-              Signed by <strong className="text-[#f8fafc]">{analytics.mostExpensivePlayer.boughtByTeam}</strong>
+              Signed by <strong className="text-[#f8fafc]"><TeamMark teamName={analytics.mostExpensivePlayer.boughtByTeam} />{analytics.mostExpensivePlayer.boughtByTeam}</strong>
             </p>
           </div>
         )}
@@ -52,7 +53,7 @@ export const AuctionHighlights: React.FC<AuctionHighlightsProps> = ({
               <span className="font-mono">{formatCr(analytics.biggestSpenderTeam.totalSpent)}</span>
             </div>
             <h4 className="text-xl font-black text-[#f8fafc] uppercase tracking-wide truncate">
-              {analytics.biggestSpenderTeam.teamName}
+              <TeamMark teamName={analytics.biggestSpenderTeam.teamName} />{analytics.biggestSpenderTeam.teamName}
             </h4>
             <p className="text-xs text-[#94a3b8] mt-1">Highest total investment of the session</p>
           </div>
@@ -87,7 +88,7 @@ export const AuctionHighlights: React.FC<AuctionHighlightsProps> = ({
               <span className="font-mono">{analytics.mostPlayersPurchased.count} Signings</span>
             </div>
             <h4 className="text-xl font-black text-[#f8fafc] uppercase tracking-wide truncate">
-              {analytics.mostPlayersPurchased.teamName}
+              <TeamMark teamName={analytics.mostPlayersPurchased.teamName} />{analytics.mostPlayersPurchased.teamName}
             </h4>
             <p className="text-xs text-[#94a3b8] mt-1">Widest roster acquisition</p>
           </div>
@@ -103,7 +104,7 @@ export const AuctionHighlights: React.FC<AuctionHighlightsProps> = ({
               <span className="font-mono">{formatCr(analytics.highestRemainingBudget.budget)}</span>
             </div>
             <h4 className="text-xl font-black text-[#f8fafc] uppercase tracking-wide truncate">
-              {analytics.highestRemainingBudget.teamName}
+              <TeamMark teamName={analytics.highestRemainingBudget.teamName} />{analytics.highestRemainingBudget.teamName}
             </h4>
             <p className="text-xs text-[#94a3b8] mt-1">Reserved capital for mid-season</p>
           </div>

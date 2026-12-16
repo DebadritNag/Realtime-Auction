@@ -5,6 +5,7 @@ import { PlayerImage } from "@/components/shared/PlayerImage";
 import { UnderdogTag } from "@/components/shared/UnderdogTag";
 import { AcquisitionBadge } from "@/components/shared/AcquisitionBadge";
 import { Badge } from "@/components/ui/Badge";
+import { TeamMark } from "@/components/team/TeamCrest";
 import { formatCr } from "@/lib/utils";
 import type { RetentionPickDTO } from "@/types/backend";
 import { primaryPosition } from "./RetentionPlayerCard";
@@ -31,7 +32,7 @@ export function RetainedPlayersPanel({ picks, teams, heading = "Retained players
         return (
           <div key={team.id} data-testid="retained-team-group" data-team-id={team.id} className="space-y-1.5">
             <h4 className="flex items-center gap-2 border-b border-[#1e2433] pb-1 text-xs font-black text-[#f8fafc]">
-              <span className="truncate">{team.name}</span>
+              <TeamMark teamId={team.id} /><span className="truncate">{team.name}</span>
               {team.id === currentTeamId ? <span className="rounded bg-[#00ff87] px-1 text-[9px] font-black uppercase text-[#08090d]">You</span> : null}
               <span className="ml-auto font-mono text-[11px] font-bold text-[#94a3b8]">{own.length}/3</span>
             </h4>
@@ -51,7 +52,7 @@ export function RetainedPlayersPanel({ picks, teams, heading = "Retained players
                           <UnderdogTag player={p} />
                         </p>
                         <p className="truncate text-[11px] text-[#94a3b8]">{p?.club || "No club"}</p>
-                        <p className="truncate text-[11px] text-[#cbd5e1]" data-testid="retained-by">Retained by <strong>{pick.teamName || team.name}</strong></p>
+                        <p className="truncate text-[11px] text-[#cbd5e1]" data-testid="retained-by">Retained by <strong><TeamMark teamId={pick.teamId ?? team.id} />{pick.teamName || team.name}</strong></p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <div className="flex items-center gap-1.5">

@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuctionStore } from "@/stores/auction.store";
 
 export type TeamCrestSize = "xs" | "sm" | "md" | "lg" | "xl";
 const SIZES: Record<TeamCrestSize, string> = { xs: "h-5 w-5", sm: "h-8 w-8", md: "h-12 w-12", lg: "h-20 w-20", xl: "h-32 w-32 sm:h-40 sm:w-40" };
@@ -22,9 +23,11 @@ export function TeamCrest({ team, crest: crestProp, size = "sm", className, labe
   const identityMode = !!team && !team.crestEnabled && !crestProp;
   const crest = crestProp ?? (team?.crestEnabled ? team.crest : null);
   const showImage = !identityMode && !!crest && failed !== crest.imagePath;
+  // An owned crest whose image fails to load shows its name, never the generic shield.
+  const ownedText = !identityMode && !!crest && failed === crest.imagePath;
   const logo = team?.logo ?? "";
   const logoIsImage = /^(https?:\/\/|\/)/.test(logo);
-  const state = identityMode ? "icon" : showImage ? "owned" : "placeholder";
+  const state = identityMode ? "icon" : showImage || ownedText ? "owned" : "placeholder";
   return (
     <span
       className={cn("inline-flex shrink-0 items-center justify-center leading-none", identityMode && !logoIsImage ? EMOJI_SIZES[size] : "", SIZES[size], className)}
@@ -41,9 +44,30 @@ export function TeamCrest({ team, crest: crestProp, size = "sm", className, labe
       ) : showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={crest!.imagePath} alt={label ?? crest!.name} className="h-full w-full object-contain" onError={() => setFailed(crest!.imagePath)} />
+      ) : ownedText ? (
+        <span className="max-w-full truncate text-[9px] font-black uppercase text-[#cbd5e1]" title={crest!.name}>{crest!.name}</span>
       ) : (
         <Shield className="h-full w-full text-[#475569]" strokeWidth={1.5} aria-label={label ?? "No crest"} role="img" />
       )}
     </span>
   );
+}
+
+/** Pages that hold their own team list (results) provide it so TeamMark resolves identity from it instead of the live store. */
+export const TeamIdentityContext = React.createContext<(TeamIdentity & { id?: string })[] | null>(null);
+
+/**
+ * Team identity resolved at render time from the live team list, by team id (preferred) or exact team name.
+ * Never reads a copied logo. Unknown team: neutral shield when Crest Auction is ON, nothing when it is OFF.
+ */
+export function TeamMark({ teamId, teamName, size = "xs", className }: { teamId?: string; teamName?: string; size?: TeamCrestSize; className?: string }) {
+  const storeTeams = useAuctionStore((s) => s.teams);
+  const provided = React.useContext(TeamIdentityContext);
+  const teams = provided ?? storeTeams;
+  const team = (teamId ? teams.find((t) => (t as { id?: string }).id === teamId) : undefined) ?? (teamName ? teams.find((t) => t.name === teamName) : undefined);
+  // Crest OFF: name-only surfaces stay exactly as they were (no icon added).
+  if (team && !team.crestEnabled) return null;
+  if (team) return <TeamCrest team={team} size={size} className={cn("mr-1 align-middle", className)} />;
+  if (teams.some((t) => t.crestEnabled)) return <TeamCrest team={{ crestEnabled: true, crest: null }} size={size} className={cn("mr-1 align-middle", className)} />;
+  return null;
 }

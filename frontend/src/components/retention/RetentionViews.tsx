@@ -2,6 +2,7 @@
 import React from "react";
 import { ArrowRight, CheckCircle2, Hourglass, SkipForward, Users } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { TeamMark } from "@/components/team/TeamCrest";
 import { formatCr } from "@/lib/utils";
 import type { RetentionStateDTO, RetentionTurnAnnouncementDTO } from "@/types/backend";
 import { RetainedPlayersPanel } from "./RetainedPlayersPanel";
@@ -32,7 +33,7 @@ export function WaitingView({ retention, teams, currentTeamId, onSkipActive }: {
         <Hourglass className="mt-0.5 h-5 w-5 shrink-0 text-[#f5c542]" aria-hidden="true" />
         <div>
           <p className="text-sm font-black text-[#f8fafc]" data-testid="retention-waiting-title">
-            Team {order} · {retention.activeTeamName} is choosing
+            Team {order} · <TeamMark teamId={retention.activeTeamId ?? undefined} teamName={retention.activeTeamName ?? undefined} />{retention.activeTeamName} is choosing
           </p>
           <p className="mt-0.5 text-xs text-[#94a3b8]">
             You will be able to choose when it is your turn. {retention.reservedPlayerIds.length > 0 ? retention.reservedPlayerIds.length + " player" + (retention.reservedPlayerIds.length === 1 ? " is" : "s are") + " reserved right now." : "No players are reserved yet."}
@@ -42,7 +43,7 @@ export function WaitingView({ retention, teams, currentTeamId, onSkipActive }: {
       {last ? (
         <p className="flex items-center gap-2 text-xs text-[#cbd5e1]" data-testid="retention-last-completed">
           <CheckCircle2 className="h-4 w-4 text-[#00ff87]" aria-hidden="true" />
-          Team {last.teamOrder} · {last.teamName} {last.kind === "SKIPPED" ? "skipped retention" : "retained " + last.players.length + " player" + (last.players.length === 1 ? "" : "s")}.
+          Team {last.teamOrder} · <TeamMark teamId={last.teamId} teamName={last.teamName} />{last.teamName} {last.kind === "SKIPPED" ? "skipped retention" : "retained " + last.players.length + " player" + (last.players.length === 1 ? "" : "s")}.
         </p>
       ) : null}
       <HostSkip retention={retention} onSkipActive={onSkipActive} />

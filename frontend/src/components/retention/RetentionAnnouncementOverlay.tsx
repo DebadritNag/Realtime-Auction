@@ -5,6 +5,7 @@ import "./RetentionAnnouncementOverlay.css";
 import { PlayerImage } from "@/components/shared/PlayerImage";
 import { UnderdogTag } from "@/components/shared/UnderdogTag";
 import { useAuctionStore } from "@/stores/auction.store";
+import { TeamMark } from "@/components/team/TeamCrest";
 import { formatCr } from "@/lib/utils";
 import type { RetentionAnnouncement } from "@/lib/retention-announcements";
 import type { RetentionAnnouncedPlayerDTO, RetentionCompletionAnnouncementDTO, RetentionTurnAnnouncementDTO } from "@/types/backend";
@@ -40,7 +41,7 @@ function TurnBody({ turn }: { turn: RetentionTurnAnnouncementDTO }) {
       <h2 id="ra-title" className="ra-title" data-testid="announcement-title">
         {skipped ? "TEAM " + turn.teamOrder + " HAS SKIPPED RETENTION" : "TEAM " + turn.teamOrder + " RETENTION COMPLETE"}
       </h2>
-      <p className="ra-team" data-testid="announcement-team">{turn.teamName}</p>
+      <p className="ra-team" data-testid="announcement-team"><TeamMark teamName={turn.teamName} size="md" />{turn.teamName}</p>
       {skipped ? (
         <p className="ra-calm">No players retained. {turn.teamName} keeps its full purse.</p>
       ) : (
@@ -75,7 +76,7 @@ function CompletionBody({ completion, roomCode, onDismiss }: { completion: Reten
           <tbody>
             {completion.teams.map((team) => (
               <tr key={team.teamId}>
-                <th scope="row"><span className="ra-order">{team.order}</span> {team.name}</th>
+                <th scope="row"><span className="ra-order">{team.order}</span> <TeamMark teamId={team.teamId} />{team.name}</th>
                 <td className="font-mono">{team.retainedCount}/3</td>
                 <td className="font-mono text-[#f5c542]">{formatCr(team.spentCr)}</td>
                 <td className="font-mono text-[#00ff87]">{formatCr(team.remainingPurseCr)}</td>

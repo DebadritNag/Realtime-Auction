@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Player } from "@/types";
 import { Badge } from "@/components/ui/Badge";
 import { formatCr } from "@/lib/utils";
+import { TeamMark } from "@/components/team/TeamCrest";
 import { Search } from "lucide-react";
 import { UnderdogTag } from "@/components/shared/UnderdogTag";
 import { AcquisitionBadge } from "@/components/shared/AcquisitionBadge";
@@ -79,7 +80,7 @@ export const TransferTable: React.FC<TransferTableProps> = ({ transfers }) => {
                   {t.player.ovr}
                 </td>
                 <td className="px-4 py-3 text-[#94a3b8]">{t.player.club}</td>
-                <td className="px-4 py-3 font-medium text-[#f8fafc]">{t.teamName}</td>
+                <td className="px-4 py-3 font-medium text-[#f8fafc]"><TeamMark teamName={t.teamName} />{t.teamName}</td>
                 <td className="px-4 py-3 text-right font-mono font-bold text-amber-400">
                   {formatCr(t.price)}
                 </td>

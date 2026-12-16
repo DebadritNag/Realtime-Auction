@@ -152,7 +152,7 @@ export const useAuctionStore=create<Store>((set,get)=>({
     ...(playerChanged?{aiSuggestion:null,recentBids:[],skipVoteNotice:null}:{}),
     // The persisted snapshot is the source of the feed and recent bids, so a refresh restores them without duplicates.
     ...(s.activity?{activityFeed:s.activity.filter((a):a is typeof a&{kind:ActivityEntry['kind']}=>!a.kind.startsWith('CREST_')).slice(0,FEED_LIMIT).map(a=>({id:a.id,kind:a.kind,at:a.at,teamName:a.teamName,playerName:a.playerName,amountCr:a.amountCr,detail:a.kind==='RETENTION'?retentionText(a.detail):a.detail}))}:{}),
-    ...(s.recentBids?{recentBids:s.recentBids.map(b=>{const team=teams.find(t=>t.id===b.teamId);return {id:b.id,amount:b.amountCr,teamId:b.teamId,teamName:team?.name??b.teamName,teamShortName:team?.shortName,teamLogo:team?.logo,bidderId:team?.managerId,bidderUsername:team?.managerUsername,timestamp:b.at} as Bid;})}:{})});
+    ...(s.recentBids?{recentBids:s.recentBids.map(b=>{const team=teams.find(t=>t.id===b.teamId);return {id:b.id,amount:b.amountCr,teamId:b.teamId,teamName:team?.name??b.teamName,teamShortName:team?.shortName,bidderId:team?.managerId,bidderUsername:team?.managerUsername,timestamp:b.at} as Bid;})}:{})});
    useRoomStore.getState().applySnapshot(s);
    syncAnnouncements(s,event.serverTime);
    // Recommendations are informational: fetched only when the active player or the current bid changes, never per snapshot.
@@ -167,7 +167,7 @@ export const useAuctionStore=create<Store>((set,get)=>({
    set({snapshot:s,teams:mapTeams(s)});useRoomStore.getState().applySnapshot(s);
   }else if(event.type==='BID_UPDATED'){
    const team=state.teams.find(t=>t.id===event.payload.highestBidderTeamId);
-   if(team)set({recentBids:[{id:String(event.sequence),amount:event.payload.amountCr,teamId:team.id,teamName:team.name,teamShortName:team.shortName,teamLogo:team.logo,bidderId:team.managerId,bidderUsername:team.managerUsername,timestamp:event.serverTime},...state.recentBids].slice(0,20),
+   if(team)set({recentBids:[{id:String(event.sequence),amount:event.payload.amountCr,teamId:team.id,teamName:team.name,teamShortName:team.shortName,bidderId:team.managerId,bidderUsername:team.managerUsername,timestamp:event.serverTime},...state.recentBids].slice(0,20),
     activityFeed:feedWith(state.activityFeed,{id:event.sequence+'-bid',kind:'BID',at:event.serverTime,teamName:team.name,playerName:state.players.find(p=>p.id===event.payload.playerId)?.name,amountCr:event.payload.amountCr})});
   }else if(event.type==='PLAYER_POOL_UPDATED'){
    // Only the pool notice changes; the live lot, bid, bidder and timer come from their own events and snapshots.
