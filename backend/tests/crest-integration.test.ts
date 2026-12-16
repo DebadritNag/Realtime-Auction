@@ -47,6 +47,7 @@ describe('crest rooms: results, recommendations, archive', () => {
     await f.sell('alice', 120);
     while ((await f.crest()).active) await f.pass();
     await f.command('SKIP_CREST_BUYBACK');
+    await f.skip('host'); await f.skip('bob');
     await f.command('CONTINUE_TO_PLAYER_AUCTION');
     return f;
   }

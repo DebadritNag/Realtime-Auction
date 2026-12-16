@@ -9,6 +9,8 @@ async function complete(f: CrestFixture) {
   await f.sell('alice', 120);
   while ((await f.crest()).active) await f.pass();
   await f.command('SKIP_CREST_BUYBACK');
+  expect((await f.crest()).phase).toBe('CREST_AUCTION');
+  await f.skip('host'); await f.skip('bob');
   expect((await f.crest()).phase).toBe('CREST_COMPLETE');
 }
 describe('continue to the player auction', () => {

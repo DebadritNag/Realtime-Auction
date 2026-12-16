@@ -13,6 +13,7 @@ export async function crestFixture(settings: Partial<RoomSettings> | Record<stri
   const sell = async (user: string, lakhs: number) => { await bid(user, lakhs); await expireLot(); await advance(); };
   /** Let the live lot expire without bids, then activate the next one. */
   const pass = async () => { await expireLot(); await advance(); };
+  const skip = (user: string, requestId?: string) => f.command('SKIP_CREST', user, {}, requestId);
   const lot = async (id: string) => (await crest()).crests.find(l => l.id === id)!;
   const team = async (user: string) => (await f.state()).teams.find(t => t.userId === user)!;
   const start = () => f.command('START_CREST_AUCTION');
@@ -22,6 +23,6 @@ export async function crestFixture(settings: Partial<RoomSettings> | Record<stri
     while ((await crest()).active) await pass();
     expect((await crest()).inventoryProcessed).toBe(true);
   };
-  return { ...f, crest, bid, expireLot, advance, sell, pass, lot, team, start, runToInventoryProcessed };
+  return { ...f, crest, skip, bid, expireLot, advance, sell, pass, lot, team, start, runToInventoryProcessed };
 }
 export type CrestFixture = Awaited<ReturnType<typeof crestFixture>>;

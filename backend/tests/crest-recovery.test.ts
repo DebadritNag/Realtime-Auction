@@ -92,6 +92,8 @@ describe('crest phases survive a restart', () => {
     expect((await r.state()).sequence).toBe(before.sequence);
     expect((await r.state()).crestAuction!.phase).toBe('CREST_AUCTION');
     await r.command('SKIP_CREST_BUYBACK');
+    expect((await r.state()).crestAuction!.phase).toBe('CREST_AUCTION');
+    await r.command('SKIP_CREST', 'bob');
     expect((await r.state()).crestAuction!.phase).toBe('CREST_COMPLETE');
     r.timers.close();
   });
@@ -101,6 +103,7 @@ describe('crest phases survive a restart', () => {
     const f = await crestFixture({}, repository);
     await f.runToInventoryProcessed();
     await f.command('SKIP_CREST_BUYBACK');
+    await f.skip('bob');
     const r = await restart(f, repository);
     const done = await r.state();
     expect(done.crestAuction).toMatchObject({ phase: 'CREST_COMPLETE', buyback: 'SKIPPED' });

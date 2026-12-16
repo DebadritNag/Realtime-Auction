@@ -48,8 +48,11 @@ describe('crest buyback', () => {
     await f.command('START_CREST_BUYBACK');
     while ((await f.crest()).active) await f.pass();
     const c = await f.crest();
-    expect(c).toMatchObject({ phase: 'CREST_COMPLETE', buyback: 'ENDED', queue: [] });
+    // bob still has no decision, so the phase stays open until he skips.
+    expect(c).toMatchObject({ phase: 'CREST_AUCTION', buyback: 'ENDED', queue: [], active: null });
     expect(c.crests.filter(l => l.status === 'UNSOLD')).toHaveLength(8);
+    await f.skip('bob');
+    expect((await f.crest()).phase).toBe('CREST_COMPLETE');
     expect(c.crests.filter(l => l.ownerTeamId)).toHaveLength(2);
   });
   it('END_CREST_BUYBACK honors an accepted high bid and leaves the rest unsold', async () => {
@@ -69,7 +72,9 @@ describe('crest buyback', () => {
     await f.runToInventoryProcessed();
     await f.command('SKIP_CREST_BUYBACK');
     const c = await f.crest();
-    expect(c).toMatchObject({ phase: 'CREST_COMPLETE', buyback: 'SKIPPED' });
+    expect(c).toMatchObject({ phase: 'CREST_AUCTION', buyback: 'SKIPPED' });
+    await f.skip('bob');
+    expect((await f.crest()).phase).toBe('CREST_COMPLETE');
     expect(c.crests.filter(l => l.status === 'UNSOLD' && l.ownerTeamId === null)).toHaveLength(8);
     expect((await f.team('bob')).crestId).toBeNull();
     await expect(f.command('START_CREST_BUYBACK')).rejects.toMatchObject({ code: 'CREST_PHASE_INVALID' });
