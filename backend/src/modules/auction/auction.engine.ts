@@ -147,7 +147,7 @@ export class AuctionEngine {
               'INVALID_PLAYER_POOL', 'One or more selected players are missing or excluded by pot filters.');
             room.players = pool.map(p => ({ ...p, basePriceUnits: Math.max(p.basePriceUnits, toUnits(room.settings.minimumBasePriceCr)), status: 'WAITING', round: 0 }));
             }
-            // playerQueue stays empty â€” activateNext picks randomly from room.players each time.
+            // playerQueue stays empty — activateNext picks randomly from room.players each time.
             room.playerQueue = [];
             room.lastPot = undefined;
             room.consecutivePotCount = 0;
@@ -325,11 +325,11 @@ export class AuctionEngine {
     let id: string | undefined;
 
     if (room.playerQueue.length > 0) {
-      // â”€â”€ Recall round: use the explicit queue (unsold players) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      // ── Recall round: use the explicit queue (unsold players) ─────────────
       id = room.playerQueue.shift();
     } else {
-      // â”€â”€ Normal round: pick randomly per player selection â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-      // 1. Build a map of potId â†’ waiting players
+      // ── Normal round: pick randomly per player selection ─────────────────
+      // 1. Build a map of potId → waiting players
       const byPot = new Map<string, typeof room.players>();
       for (const p of regularWaiting(room)) {
         const bucket = byPot.get(p.potId) ?? [];
