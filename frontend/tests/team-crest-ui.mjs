@@ -31,8 +31,8 @@ createRoot(document.getElementById('root')).render(<main style={{padding:16}}>
  <div id="broken"><TeamCrest team={{...base,crestEnabled:true,crest:{name:'Broken Crest',imagePath:'/missing.svg'}}} size="md"/></div>
  <div id="strip"><TeamPurseStrip teams={two} maxSquadSize={25}/></div>
  <div id="squads"><SquadOverview teams={two} maxSquadSize={25} mode="all"/></div>
- <div id="stage"><PlayerStage player={null} status="ACTIVE" currentBid={1} highestBidder={two[0]} soldTo="Alpha FC"/></div>
- <div id="stageoff"><PlayerStage player={{id:'p',name:'P',basePrice:1}} status="ACTIVE" currentBid={1} highestBidder={mk('c','Gamma FC',null,false)}/></div>
+ <div id="stage"><TeamIdentityContext.Provider value={two}><PlayerStage player={{id:'p',name:'P',basePrice:1,position:'ST',positions:['ST'],stats:{},club:'',nationality:'',ovr:80,pot:80,age:20}} status="ACTIVE" currentBid={1} highestBidder={two[0]} soldTo="Alpha FC"/></TeamIdentityContext.Provider></div>
+ <div id="stageoff"><PlayerStage player={{id:'p',name:'P',basePrice:1,position:'ST',positions:['ST'],stats:{},club:'',nationality:'',ovr:80,pot:80,age:20}} status="ACTIVE" currentBid={1} highestBidder={mk('c','Gamma FC',null,false)}/></div>
  <div id="offurl"><TeamCrest team={{...base,logo:'/images/logo.svg'}} size="md"/></div>
 </main>);
 `);
@@ -72,8 +72,9 @@ try {
     await expect(page.locator(sel + ' img')).toHaveCount(1);
   }
   console.log('PASS: purse strip and squad overview show each team own crest only; team without crest gets the placeholder');
-  await expect(page.locator('#stage [data-testid=team-crest]')).toHaveCount(0);
-  console.log('PASS: crest-OFF highest bidder line unchanged');
+  await expect(page.locator('#stage [data-testid=team-crest] img')).toHaveAttribute('src', '/images/crest-a.svg');
+  await expect(page.locator('#stageoff [data-testid=team-crest]')).toHaveCount(0);
+  console.log('PASS: highest bidder shows its own crest (ON) and nothing added (OFF)');
   expect(errors.filter((e) => !/missing\.svg|404/.test(e))).toEqual([]);
 } finally {
   await browser.close();

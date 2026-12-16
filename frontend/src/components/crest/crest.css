@@ -11,17 +11,18 @@
 
 /* Stage */
 .crest-stage-body { display:flex; align-items:center; gap:18px; padding:16px; min-width:0; }
-.crest-stage-art { flex:0 0 auto; display:grid; place-items:center; width:clamp(104px,26vh,200px); height:clamp(104px,26vh,200px); border-radius:18px; background:radial-gradient(circle at 50% 35%,#1d2b3a,#0d141c); border:1px solid #2a3a4c; padding:12px; }
+.crest-stage-art { flex:0 0 auto; display:grid; box-sizing:border-box; place-items:center; width:clamp(104px,26vh,200px); height:clamp(104px,26vh,200px); border-radius:18px; background:radial-gradient(circle at 50% 35%,#1d2b3a,#0d141c); border:1px solid #2a3a4c; padding:12px; }
 .crest-stage[data-status="ACTIVE"] .crest-stage-art { border-color:rgba(0,255,135,.5); box-shadow:0 0 24px rgba(0,255,135,.12); }
 .crest-stage[data-status="SOLD"] .crest-stage-art { border-color:rgba(245,197,66,.6); }
 .crest-stage[data-status="UNSOLD"] .crest-stage-art { border-color:#b7791f; opacity:.85; }
+.crest-stage-visual { flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:8px; max-width:50%; text-align:center; }
 .crest-stage-info { min-width:0; flex:1; }
-.crest-stage-info h2 { font-size:clamp(22px,3vw,32px); line-height:1.1; font-weight:800; letter-spacing:-.02em; overflow-wrap:anywhere; }
+.crest-stage-visual h2 { font-size:clamp(20px,2.4vw,28px); line-height:1.1; font-weight:800; letter-spacing:-.02em; overflow-wrap:anywhere; }
 .crest-stage-info p { margin-top:6px; color:#b6c9cf; font-size:12px; }
 .crest-stage-facts { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:11px; color:var(--auction-muted); }
 .crest-stage-facts b { color:#e5edf5; font-weight:650; margin-left:4px; font-variant-numeric:tabular-nums; }
 .crest-tag { display:inline-block; margin-top:8px; padding:2px 8px; border-radius:999px; border:1px solid #475569; color:#cbd5e1; font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
-@media (max-width:520px) { .crest-stage-body { flex-direction:column; text-align:center; padding:14px 12px; } .crest-stage-facts { justify-content:center; } }
+@media (max-width:520px) { .crest-stage-body { flex-direction:column; text-align:center; padding:14px 12px; } .crest-stage-visual { max-width:100%; } .crest-stage-facts { justify-content:center; } }
 @media (max-height:620px) and (min-width:700px) { .crest-stage-body { padding:10px 14px; } }
 
 /* Bid console additions */

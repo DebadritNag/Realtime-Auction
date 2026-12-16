@@ -39,9 +39,11 @@ export function CrestStage({ lot, crest, teams }: { lot: CrestLotDTO | null; cre
         {lot.buyback ? <span className="crest-badge" data-tone="can">Buyback</span> : null}
       </div>
       <div className="crest-stage-body">
-        <div className="crest-stage-art"><TeamCrest crest={lot} size="xl" label={lot.name + " crest"} className="!h-full !w-full" /></div>
-        <div className="crest-stage-info">
+        <div className="crest-stage-visual">
+          <div className="crest-stage-art"><TeamCrest crest={lot} size="xl" label={lot.name + " crest"} className="!h-full !w-full" /></div>
           <h2 data-testid="crest-name">{lot.name}</h2>
+        </div>
+        <div className="crest-stage-info">
           <p>Crest {lot.order} of {crest.inventory.length}</p>
           <dl className="crest-stage-facts">
             <div>Base price<b data-testid="crest-base-price">{formatCrestPrice(lot.basePriceLakhs)}</b></div>
