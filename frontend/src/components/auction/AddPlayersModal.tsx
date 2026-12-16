@@ -49,11 +49,11 @@ function RowTable({ rows, showCategory }: { rows: PoolImportRowDTO[]; showCatego
 }
 
 export function AddPlayersModal({ roomCode, enabled, poolSource, onClose }: {
-  roomCode: string; enabled: boolean; poolSource: "DEFAULT" | "FC26"; onClose: () => void;
+  roomCode: string; enabled: boolean; poolSource: "DEFAULT" | "FC26" | "FC27"; onClose: () => void;
 }) {
-  const databaseSource: PoolImportSource = poolSource === "FC26" ? "FC26_DATABASE" : "DEFAULT_POOL";
+  const databaseSource: PoolImportSource = poolSource === "FC27" ? "FC27_DATABASE" : poolSource === "FC26" ? "FC26_DATABASE" : "DEFAULT_POOL";
   const [step, setStep] = useState<Step>("input");
-  const [source, setSource] = useState<PoolImportSource>("CSV");
+  const [source, setSource] = useState<PoolImportSource>(poolSource === "FC27" ? "FC27_DATABASE" : "CSV");
   const [fileName, setFileName] = useState("");
   const [csv, setCsv] = useState("");
   const [search, setSearch] = useState("");
@@ -109,7 +109,7 @@ export function AddPlayersModal({ roomCode, enabled, poolSource, onClose }: {
         {step === "input" && <>
           <p>New players are appended to the end of the pool. The current player, bids and timer continue unchanged.</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Player source">
-            {sourceBtn("CSV", "Upload CSV")}{sourceBtn(databaseSource, poolSource === "FC26" ? "FC26 database" : "Default pool")}
+            {poolSource !== "FC27" && sourceBtn("CSV", "Upload CSV")}{sourceBtn(databaseSource, poolSource === "FC27" ? "FC27 database" : poolSource === "FC26" ? "FC26 database" : "Default pool")}
           </div>
           {source === "CSV" ? <div className="space-y-2">
             <input ref={fileInput} type="file" accept=".csv,text/csv" aria-label="CSV file" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} />

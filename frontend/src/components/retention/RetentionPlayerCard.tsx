@@ -6,6 +6,7 @@ import { UnderdogTag } from "@/components/shared/UnderdogTag";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { formatCr } from "@/lib/utils";
+import { Fc27Stats } from "@/components/fc27/Fc27Stats";
 import type { RetentionPlayerDTO } from "@/types/backend";
 
 export function primaryPosition(p: { positions?: string[]; subPosition?: string; position: string }): string {
@@ -45,6 +46,7 @@ export function RetentionPlayerCard({ player, state, disabledReason, onRetain }:
             <UnderdogTag player={player} />
           </h4>
           <p className="truncate text-[11px] text-[#94a3b8]">{player.club || "No club"}</p>
+          {player.database === "FC27" && <Fc27Stats player={player} layout="compact" className="mt-1" />}
           <p className="truncate text-[11px] text-[#94a3b8]">{player.nationality || "Nationality unavailable"}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">

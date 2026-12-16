@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { RoomSettings } from "@/types";
 import { PlayerCatalogPreview } from "@/components/room/PlayerCatalogPreview";
 import { Fc26ImportPanel } from "@/components/fc26/Fc26ImportPanel";
+import { Fc27DatabasePanel } from "@/components/fc27/Fc27DatabasePanel";
 import { RestoreWorkflow } from "@/components/restore/RestoreWorkflow";
 import { Database, Lock, RotateCcw } from "lucide-react";
 
@@ -52,23 +53,25 @@ export default function CreateRoomPage() {
 
   // null = unknown (not loaded or unavailable); 0 = catalog is empty.
   const [fc26Total, setFc26Total] = useState<number | null>(null);
+  const [fc27Total, setFc27Total] = useState<number | null>(null);
   // Remembered so leaving FC26 restores the floor price the user had chosen.
   const [savedMinBasePrice, setSavedMinBasePrice] = useState(5);
 
-  const handleSourceSelect = (source: "default" | "csv" | "custom" | "fc26") => {
+  const handleSourceSelect = (source: "default" | "csv" | "custom" | "fc26" | "fc27") => {
     if (source === 'csv' || source === 'custom') {setSourceNotice('Only the configured server player catalogs are available.'); return;}
-    if (formData.retentionEnabled && source !== 'fc26') {
-      setSourceNotice('Player Retention uses the FC26 database. Turn retention off to choose another source.');
+    if (formData.retentionEnabled && source !== 'fc26' && source !== 'fc27') {
+      setSourceNotice('Player Retention uses the FC26 or FC27 database. Turn retention off to choose another source.');
       return;
     }
     setSourceNotice(null);
     setFormData(prev => {
-      if (source === 'fc26') {
-        if (prev.playerPoolSource !== 'fc26') setSavedMinBasePrice(prev.minPlayerBasePrice);
-        return {...prev, playerPoolSource: 'fc26', minPlayerBasePrice: FC26_MIN_BASE_PRICE_CR};
+      const fixedPrice = prev.playerPoolSource === 'fc26' || prev.playerPoolSource === 'fc27';
+      if (source === 'fc26' || source === 'fc27') {
+        if (!fixedPrice) setSavedMinBasePrice(prev.minPlayerBasePrice);
+        return {...prev, playerPoolSource: source, minPlayerBasePrice: FC26_MIN_BASE_PRICE_CR};
       }
       return {...prev, playerPoolSource: 'default',
-        minPlayerBasePrice: prev.playerPoolSource === 'fc26' ? savedMinBasePrice : prev.minPlayerBasePrice};
+        minPlayerBasePrice: fixedPrice ? savedMinBasePrice : prev.minPlayerBasePrice};
     });
   };
 
@@ -76,8 +79,8 @@ export default function CreateRoomPage() {
     setSourceNotice(null);
     setFormData(prev => {
       if (!enabled) return {...prev, retentionEnabled: false};
-      if (prev.playerPoolSource !== 'fc26') setSavedMinBasePrice(prev.minPlayerBasePrice);
-      return {...prev, retentionEnabled: true, playerPoolSource: 'fc26',
+      if (prev.playerPoolSource !== 'fc26' && prev.playerPoolSource !== 'fc27') setSavedMinBasePrice(prev.minPlayerBasePrice);
+      return {...prev, retentionEnabled: true, playerPoolSource: prev.playerPoolSource === 'fc27' ? 'fc27' : 'fc26',
         minPlayerBasePrice: FC26_MIN_BASE_PRICE_CR};
     });
   };
@@ -108,6 +111,10 @@ export default function CreateRoomPage() {
       return;
     }
 
+    if (formData.playerPoolSource === "fc27" && fc27Total === 0) {
+      setValidationError("The FC27 database is empty. Check the server dataset before creating an FC27 auction.");
+      return;
+    }
     if (formData.startingBudget < formData.minSquadSize * formData.minPlayerBasePrice) {
       setValidationError(
         `Starting budget (₹${formData.startingBudget} Cr) cannot fund minimum squad (${formData.minSquadSize} × ₹${formData.minPlayerBasePrice} Cr = ₹${
@@ -475,7 +482,7 @@ export default function CreateRoomPage() {
                   aria-labelledby="restore-toggle-label"
                   aria-describedby="restore-toggle-description"
                   checked={restoreMode}
-                  onChange={(e) => { setRestoreMode(e.target.checked); setSourceNotice(null); }}
+                  onChange={(e) => { setRestoreMode(e.target.checked); setSourceNotice(null); if (e.target.checked && formData.playerPoolSource === "fc27") handleSourceSelect("fc26"); }}
                   className="sr-only peer"
                   data-testid="restore-toggle"
                 />
@@ -699,7 +706,7 @@ export default function CreateRoomPage() {
                     type="number"
                     step="0.5"
                     min="0.5"
-                    disabled={formData.playerPoolSource === "fc26" || restoreMode}
+                    disabled={formData.playerPoolSource === "fc26" || formData.playerPoolSource === "fc27" || restoreMode}
                     value={formData.minPlayerBasePrice}
                     onChange={(e) =>
                       setFormData({
@@ -709,7 +716,9 @@ export default function CreateRoomPage() {
                     }
                   />
                   <p className="text-[9px] text-[#697E91] mt-1 leading-snug">
-                    {formData.playerPoolSource === "fc26"
+                    {formData.playerPoolSource === "fc27"
+                      ? "Fixed at ₹1 Cr as the lowest tier; FC27 base prices come from player OVR (1 / 3 / 5 Cr)."
+                      : formData.playerPoolSource === "fc26"
                       ? "Fixed at ₹1 Cr for the FC26 database; base prices come from player category."
                       : "Floor opening bid for unrated players"}
                   </p>
@@ -720,6 +729,55 @@ export default function CreateRoomPage() {
           {/* END: FormCard2 */}
 
           {!restoreMode && (<>
+          {/* BEGIN: FormCardDB - Player Database (FC 26 / FC 27). Fixed once the auction is created. */}
+          <div className="rounded-xl bg-[#081725] subtle-card-border p-4 sm:p-5 shadow-xl transition-all hover:border-[#7495B2]/40" data-testid="player-database-section">
+            <div className="flex items-center space-x-3 mb-3.5">
+              <span className="w-6 h-6 rounded-md bg-[#5eead4]/15 text-[#5eead4] border border-[#5eead4]/40 flex items-center justify-center shrink-0">
+                <Database className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-xs sm:text-[13px] font-extrabold uppercase tracking-wide text-white">PLAYER DATABASE</h2>
+                <p className="text-[11px] text-[#7E92A5]">Pick the game database for this auction. It cannot be changed after the room is created.</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="group" aria-label="Player database">
+              {([
+                { id: "fc26", label: "FC 26", text: "Current database with underdogs and category-based base prices.", accent: "#a78bfa", tone: "rgba(167,139,250,0.14)" },
+                { id: "fc27", label: "FC 27", text: "FC 27 players with OVR-based base prices (1 / 3 / 5 Cr) and goalkeeper attribute cards.", accent: "#5eead4", tone: "rgba(94,234,212,0.14)" },
+              ] as const).map((db) => {
+                const selected = formData.playerPoolSource === db.id;
+                return (
+                  <button
+                    key={db.id}
+                    type="button"
+                    aria-pressed={selected}
+                    data-testid={"player-database-" + db.id}
+                    onClick={() => handleSourceSelect(db.id)}
+                    style={selected ? { borderColor: db.accent, background: "linear-gradient(180deg," + db.tone + " 0%,rgba(9,24,37,0.95) 100%)" } : undefined}
+                    className={`rounded-lg p-3.5 relative cursor-pointer text-left flex flex-col gap-1 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5eead4] ${
+                      selected ? "border-[1.5px]" : "bg-[#0A1724]/70 border border-[#7495B2]/25 hover:border-[#5eead4]/60"
+                    }`}
+                  >
+                    <span className="flex items-center justify-between">
+                      <span className="text-sm font-black tracking-wide text-white">{db.label}</span>
+                      {selected && (
+                        <span className="w-4 h-4 rounded-full flex items-center justify-center text-[#020D15]" style={{ background: db.accent }}>
+                          <svg className="w-3 h-3 stroke-current stroke-[3]" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round"></path>
+                          </svg>
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[10px] text-[#8EA3B5] leading-tight">{db.text}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {formData.playerPoolSource === "fc27" && (
+              <Fc27DatabasePanel numberOfTeams={formData.numberOfTeams} minSquadSize={formData.minSquadSize} onCatalogChange={setFc27Total} />
+            )}
+          </div>
+          {/* END: FormCardDB */}
           {/* BEGIN: FormCard3 - Player Database Source */}
           <div className="rounded-xl bg-[#081725] subtle-card-border p-4 sm:p-5 shadow-xl transition-all hover:border-[#7495B2]/40">
             {/* Header with step counter */}
@@ -737,9 +795,14 @@ export default function CreateRoomPage() {
               </div>
             </div>
 
-            <PlayerCatalogPreview source={formData.playerPoolSource === "fc26" ? "FC26" : undefined} />
+            <PlayerCatalogPreview source={formData.playerPoolSource === "fc26" ? "FC26" : formData.playerPoolSource === "fc27" ? "FC27" : undefined} />
+            {formData.playerPoolSource === "fc27" && (
+              <p className="mb-3 rounded-lg border border-[#5eead4]/30 bg-[#5eead4]/5 p-3 text-[11px] text-[#cbd5e1]" data-testid="source-fc27-note">
+                FC 27 is selected above, so the auction uses only the FC 27 dataset. Choose FC 26 above to see the other sources.
+              </p>
+            )}
             {/* Selectable Option Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className={formData.playerPoolSource === "fc27" ? "hidden" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"}>
               {/* Option 1: Default Database */}
               <div
                 onClick={() => handleSourceSelect("default")}
@@ -914,7 +977,7 @@ export default function CreateRoomPage() {
             {formData.retentionEnabled && (
               <div className="mt-3.5 space-y-3" data-testid="retention-config">
                 <p className="text-xs text-[#cbd5e1] leading-relaxed">
-                  Each team can retain up to 3 players from the available FC26 database before the auction. Every retained player costs 15 Cr and will be added directly to the team&apos;s squad.
+                  Each team can retain up to 3 players from the selected FC26 or FC27 database before the auction. Every retained player costs 15 Cr and will be added directly to the team&apos;s squad.
                 </p>
                 <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div className="rounded-lg bg-[#0A1724] border border-[#7495B2]/25 p-2.5">
@@ -934,7 +997,7 @@ export default function CreateRoomPage() {
                   </div>
                 </dl>
                 <p className="text-[11px] text-[#8CA0B3]">
-                  Retention selection must be completed before the auction can start. Retention uses the FC26 database, so the source is locked while retention is on.
+                  Retention selection must be completed before the auction can start. Retention uses the FC26 or FC27 database, so the source is locked while retention is on.
                 </p>
               </div>
             )}

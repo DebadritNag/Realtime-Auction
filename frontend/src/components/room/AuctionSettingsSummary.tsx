@@ -84,6 +84,14 @@ export const AuctionSettingsSummary: React.FC<AuctionSettingsSummaryProps> = ({
           </span>
         </div>
 
+        {settings.playerPoolSource === "fc27" && (
+          <div className="bg-[#151a24] p-3 rounded-xl border border-[#242c3d]" data-testid="source-summary">
+            <span className="text-[10px] text-[#64748b] font-bold uppercase block mb-1">
+              PLAYER DATABASE
+            </span>
+            <span className="text-sm font-bold text-[#f8fafc]">FC 27 · OVR-based prices</span>
+          </div>
+        )}
         {settings.playerPoolSource === "fc26" && (
           <div className="bg-[#151a24] p-3 rounded-xl border border-[#242c3d]">
             <span className="text-[10px] text-[#64748b] font-bold uppercase block mb-1">

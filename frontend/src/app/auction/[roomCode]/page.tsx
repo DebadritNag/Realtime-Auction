@@ -221,6 +221,7 @@ export default function LiveAuctionPage({
         connectionStatus={connectionStatus}
         latencyMs={latencyMs}
         isHost={isHost}
+        database={snapshot?.settings.playerPoolSource ?? null}
         tabs={tabs}
         activeTab={activeTab}
         onTab={setActiveTab}
@@ -252,7 +253,7 @@ export default function LiveAuctionPage({
             unsoldPlayers={snapshot?.unsoldPlayers ?? []}
             roomCode={roomCode}
             canAddPlayers={snapshot?.status === "RUNNING" || snapshot?.status === "PAUSED"}
-            poolSource={snapshot?.settings.playerPoolSource === "FC26" ? "FC26" : "DEFAULT"}
+            poolSource={snapshot?.settings.playerPoolSource === "FC26" ? "FC26" : snapshot?.settings.playerPoolSource === "FC27" ? "FC27" : "DEFAULT"}
             heldAdditions={snapshot?.poolAdditions?.heldCount ?? 0}
             onViewHistory={() => setHistoryOpen(true)}
             onReturnToDashboard={handleExitAuction}

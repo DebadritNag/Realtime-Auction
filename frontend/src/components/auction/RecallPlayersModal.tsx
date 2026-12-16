@@ -7,6 +7,7 @@ import type { PlayerDTO } from "@/types/backend";
 import { webSocketService } from "@/services/websocket.service";
 import { normalizeError } from "@/services/api";
 import { UnderdogTag } from "@/components/shared/UnderdogTag";
+import { Fc27Stats } from "@/components/fc27/Fc27Stats";
 
 export function RecallPlayersModal({ players, roomCode, enabled, onClose }: {
   players: PlayerDTO[]; roomCode: string; enabled: boolean; onClose: () => void;
@@ -54,6 +55,7 @@ export function RecallPlayersModal({ players, roomCode, enabled, onClose }: {
             })} />
           <span className="min-w-0 flex-1"><strong className="block text-[#f8fafc]">{player.name}<UnderdogTag player={player} /></strong>
             <span className="text-xs text-[#94a3b8]">{player.ovr} OVR · {player.subPosition || player.position}{player.club ? " · " + player.club : ""}</span>
+            {player.database === "FC27" && <Fc27Stats player={player} layout="compact" className="mt-1" />}
           </span>
           <span className="shrink-0 text-xs">₹{player.basePriceCr} Cr</span>
         </label>)}

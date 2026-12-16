@@ -8,6 +8,7 @@ import { Shield, Sparkles, UserRound } from "lucide-react";
 import { getPlayerImageCandidates, DEFAULT_PLAYER_IMAGE } from "@/lib/player-image";
 import { UnderdogTag, RetainedTag, NewTag } from "@/components/shared/UnderdogTag";
 import { potLabel } from "@/lib/pots";
+import { Fc27PlayerCard } from "@/components/fc27/Fc27PlayerCard";
 
 export interface PlayerAuctionCardProps {
   player: Player | null;
@@ -15,6 +16,8 @@ export interface PlayerAuctionCardProps {
 }
 
 export const PlayerAuctionCard: React.FC<PlayerAuctionCardProps> = ({ player, variant = "default" }) => {
+  // FC27 rooms use the dedicated FC27 card (GK-aware attributes, namespaced faces). FC26 and default cards are untouched.
+  if (player?.database === "FC27") return <Fc27PlayerCard player={player} variant={variant === "auction" ? "live" : "full"} />;
   if (variant === "auction") return <LivePlayerCard player={player} />;
   if (!player) {
     return (

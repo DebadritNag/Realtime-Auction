@@ -19,6 +19,11 @@ export interface ManagerPlayer {
     imageUrl: string;
     age?: number;
     stats: Record<string, number>;
+    /** FC27 players only. stats is empty for goalkeepers; their values are in gkStats. */
+    database?: 'FC27';
+    attributeSet?: 'OUTFIELD' | 'GK';
+    gkStats?: {div?:number;han?:number;kic?:number;ref?:number;spd?:number;pos?:number};
+    sourceId?: string;
     tier: string;
     source: PlayerSource;
     currentTeamId: string | null;

@@ -14,6 +14,15 @@ export interface PlayerStats {
   phy: number | null;
 }
 
+/** Goalkeeper card values (DIV HAN KIC REF SPD POS). A key is absent when the dataset has no value. */
+export interface GkStats {
+  div?: number;
+  han?: number;
+  kic?: number;
+  ref?: number;
+  spd?: number;
+  pos?: number;
+}
 export interface Player {
   id: string;
   name: string;
@@ -37,6 +46,14 @@ export interface Player {
   positions?: string[];
   potential?: number;
   fullName?: string;
+  /** FC27 fields; absent for FC26/default players. gkStats is only set for goalkeepers and stats is all-null for them. */
+  database?: "FC26" | "FC27";
+  attributeSet?: "OUTFIELD" | "GK";
+  gkStats?: GkStats;
+  sourceId?: string;
+  skillMoves?: number;
+  weakFoot?: number;
+  traits?: string[];
   isRetained?: boolean;
   /** Added to a live auction and still waiting; poolBatchId is the import batch. releaseState HELD waits for the host. */
   isNew?: boolean;
@@ -143,7 +160,7 @@ export interface RoomSettings {
   antiSnipingThresholdSeconds: number; // e.g. 5
   timerResetDurationSeconds: number; // e.g. 5
   minPlayerBasePrice: number; // e.g. 2
-  playerPoolSource: "default" | "csv" | "custom" | "fc26";
+  playerPoolSource: "default" | "csv" | "custom" | "fc26" | "fc27";
   retentionEnabled?: boolean;
   filters?: {
     minOvr: number;

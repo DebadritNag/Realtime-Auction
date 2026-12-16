@@ -21,7 +21,7 @@ export interface HostAuctionControlsProps {
   onReturnToDashboard?: () => void;
   /** Live pool import (RUNNING or PAUSED). Hidden when omitted. */
   canAddPlayers?: boolean;
-  poolSource?: "DEFAULT" | "FC26";
+  poolSource?: "DEFAULT" | "FC26" | "FC27";
   /** Imported players waiting for an explicit release because their category already finished. */
   heldAdditions?: number;
 }

@@ -138,6 +138,7 @@ export default function RoomLobbyPage({
           isHost={isHost}
           connectionStatus={connectionStatus}
           onLeave={() => setShowLeaveModal(true)}
+          database={snapshot?.settings.playerPoolSource ?? (room.settings.playerPoolSource === "fc27" ? "FC27" : room.settings.playerPoolSource === "fc26" ? "FC26" : "DEFAULT")}
         />
 
         {(liveError || syncNotice) && (

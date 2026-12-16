@@ -5,6 +5,7 @@ import { BarChart3, Crown, LayoutDashboard, LogOut, ShieldCheck, Users, Radio } 
 import { ConnectionStatus } from "@/components/auction/ConnectionStatus";
 import type { ConnectionStateStatus } from "@/stores/connection.store";
 import { cn } from "@/lib/utils";
+import { DatabaseBadge } from "@/components/fc27/DatabaseBadge";
 
 export type AuctionTabId = "live" | "retained" | "teams" | "overview";
 
@@ -21,6 +22,8 @@ export interface AuctionHeaderProps {
   connectionStatus: ConnectionStateStatus;
   latencyMs?: number | null;
   isHost: boolean;
+  /** Fixed player database of the room. */
+  database?: "DEFAULT" | "FC26" | "FC27" | null;
   tabs: { id: AuctionTabId; label: string; count?: number }[];
   activeTab: AuctionTabId;
   onTab: (tab: AuctionTabId) => void;
@@ -30,7 +33,7 @@ export interface AuctionHeaderProps {
 }
 
 /** A: auction name, room code, phase, current pot and round, connection, host marker and navigation. */
-export function AuctionHeader({ auctionName, roomCode, phase, phaseTone, potName, round, connectionStatus, latencyMs, isHost, tabs, activeTab, onTab, onExit, tools }: AuctionHeaderProps) {
+export function AuctionHeader({ auctionName, roomCode, phase, phaseTone, potName, round, connectionStatus, latencyMs, isHost, database, tabs, activeTab, onTab, onExit, tools }: AuctionHeaderProps) {
   return (
     <header className="auction-header" data-testid="auction-header">
       <div className="auction-header-top">
@@ -42,6 +45,7 @@ export function AuctionHeader({ auctionName, roomCode, phase, phaseTone, potName
             {phase}
           </span>
           {potName ? <span className="auction-pot" data-testid="auction-pot">Pot: <strong>{potName}</strong>{round ? <> · Round {round}</> : null}</span> : null}
+          <DatabaseBadge source={database} />
           {isHost ? (
             <span className="auction-host-badge" data-testid="auction-host-badge"><Crown size={12} aria-hidden="true" /> Host</span>
           ) : null}

@@ -8,7 +8,7 @@ export interface SettingsDTO {
  playerTimerSeconds:number; antiSnipingEnabled:boolean; antiSnipingThresholdSeconds:number; antiSnipingResetSeconds:number;
  minimumBasePriceCr:number; allowCustomBids:boolean; autoAdvance:boolean; transitionDelaySeconds:number;
  playerPoolConfig:{playerIds?:string[];potIds?:string[]};
- playerPoolSource?:'DEFAULT'|'FC26'; retention?:{enabled:boolean};
+ playerPoolSource?:'DEFAULT'|'FC26'|'FC27'; retention?:{enabled:boolean};
 }
 export interface PlayerDTO {
  id:string;name:string;position:'GK'|'DEF'|'MID'|'FWD';ovr:number;stats:Record<string,number>;basePriceCr:number;potId:string;
@@ -17,6 +17,8 @@ export interface PlayerDTO {
  subPosition?:string; // specific football position, e.g. CB, LB, ST, CM
  fullName?:string;potential?:number;positions?:string[];draftPool?:'REGULAR'|'UNDERDOG';playerTag?:'UNDERDOG';sourceCategory?:string;
  poolMeta?:PoolMetaDTO;
+ /** FC27 only: database discriminator, attribute set and goalkeeper values. Absent for FC26/default players. */
+ database?:'FC26'|'FC27';attributeSet?:'OUTFIELD'|'GK';gkStats?:Gk27StatsDTO;sourceId?:string;skillMoves?:number;weakFoot?:number;traits?:string[];
 }
 /** Set by the backend on players added to a live auction. `release` HELD = waits for the host to release it. */
 export interface PoolMetaDTO {poolStatus:'PENDING';importBatchId:string;importedAt:number;importedBy:string;sourceFile:string;sourceCategory:string;release:'FOLLOW'|'HELD'}
@@ -28,7 +30,8 @@ export interface PoolImportReportDTO {
  mode:'PREVIEW'|'COMMIT';batchId?:string;duplicate?:boolean;sequence:number;
  totals:{totalRecords:number;eligible:number;added:number;skipped:number;rejected:number;byReason:Record<string,number>};rows:PoolImportRowDTO[];
 }
-export type PoolImportSource='CSV'|'FC26_DATABASE'|'DEFAULT_POOL';
+export interface Gk27StatsDTO {div?:number;han?:number;kic?:number;ref?:number;spd?:number;pos?:number}
+export type PoolImportSource='CSV'|'FC26_DATABASE'|'FC27_DATABASE'|'DEFAULT_POOL';
 export interface PoolImportRequestDTO {source:PoolImportSource;fileName?:string;csv?:string;playerIds?:string[];potIds?:string[];search?:string;batchId?:string}
 export interface PoolBatchDTO {
  batchId:string;at:number;addedCount:number;addedPlayerIds:string[];categoryCounts:Record<string,number>;heldCount:number;sourceFile:string;importedBy:string;
@@ -89,6 +92,7 @@ export interface Fc26ImportReportDTO {
  invalidRows:{file:string;row:number;reason:string}[];perFile:Record<string,Fc26FileReportDTO>;underdogImported:number;
 }
 export interface Fc26StatusDTO {total:number;underdogs:number;byPot:Record<string,number>;topRatingThreshold:number;lastImport:Fc26ImportReportDTO|null}
+export interface Fc27StatusDTO {total:number;goalkeepers:number;byPot:Record<string,number>;byPrice:Record<string,number>;minSquadSize:number;maxTeamsForMinSquad:number;pricing:{lowMaxOvr:number;midMaxOvr:number};lastImport:unknown|null}
 export interface BidDTO {id:string;roomId:string;playerId:string;teamId:string;amountCr:number;at:number;round:number}
 export interface RoomStateDTO {
  room:{id:string;code:string;auctionName:string;createdAt:number}; roomId:string;roomCode:string;settings:SettingsDTO;status:RoomStatus;

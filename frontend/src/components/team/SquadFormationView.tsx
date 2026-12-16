@@ -10,6 +10,7 @@ import { generateTeamPdf } from "@/lib/pdf";
 import { UnderdogTag, RetainedTag } from "@/components/shared/UnderdogTag";
 import { AcquisitionBadge } from "@/components/shared/AcquisitionBadge";
 import { PurseBreakdown } from "@/components/shared/PurseBreakdown";
+import { Fc27Stats } from "@/components/fc27/Fc27Stats";
 import { Shield, Users, DollarSign, Download, Loader2 } from "lucide-react";
 
 export interface SquadFormationViewProps {
@@ -93,6 +94,7 @@ export const SquadFormationView: React.FC<SquadFormationViewProps> = ({
                   <p className="text-[11px] text-[#64748b]">
                     {p.club} • {p.nationality}
                   </p>
+                  {p.database === "FC27" && <Fc27Stats player={p} layout="compact" className="mt-1" />}
                   <AcquisitionBadge variant="detail" layout="stack" retained={p.isRetained} teamName={p.soldToTeamName ?? team.name} costCr={p.soldPrice} className="mt-1.5" />
                 </div>
               </div>

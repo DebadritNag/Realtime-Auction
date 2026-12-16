@@ -20,6 +20,7 @@ import { generateTeamPdf } from "@/lib/pdf";
 import { UnderdogTag, RetainedTag } from "@/components/shared/UnderdogTag";
 import { AcquisitionBadge } from "@/components/shared/AcquisitionBadge";
 import { PurseBreakdown } from "@/components/shared/PurseBreakdown";
+import { Fc27Stats } from "@/components/fc27/Fc27Stats";
 import { ExternalLink, TrendingDown, TrendingUp, Minus, Users, Shield, Swords, Star, Download, Loader2 } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -102,7 +103,7 @@ function PlayerCard({ player }: { player: Player }) {
         </p>
 
         {/* Stats row — compact */}
-        {player.stats && (
+        {player.database === "FC27" ? <Fc27Stats player={player} layout="compact" className="mt-1" /> : player.stats && (
           <div className="flex items-center gap-2 mt-1">
             <StatPill label="PAC" value={player.stats.pac} />
             <StatPill label="SHO" value={player.stats.sho} />

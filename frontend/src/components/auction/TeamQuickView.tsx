@@ -11,6 +11,7 @@ import { ExternalLink, ShieldAlert } from "lucide-react";
 import { UnderdogTag, RetainedTag } from "@/components/shared/UnderdogTag";
 import { AcquisitionBadge } from "@/components/shared/AcquisitionBadge";
 import { PurseBreakdown } from "@/components/shared/PurseBreakdown";
+import { Fc27Stats } from "@/components/fc27/Fc27Stats";
 
 export interface TeamQuickViewProps {
   isOpen: boolean;
@@ -115,6 +116,7 @@ export const TeamQuickView: React.FC<TeamQuickViewProps> = ({
                     <div>
                       <p className="font-bold text-[#f8fafc]">{player.name}<UnderdogTag player={player} /><RetainedTag player={player} /></p>
                       <p className="text-[10px] text-[#64748b]">{player.club}</p>
+                      {player.database === "FC27" && <Fc27Stats player={player} layout="compact" className="mt-1" />}
                       <AcquisitionBadge variant="detail" layout="stack" retained={player.isRetained} teamName={player.soldToTeamName} costCr={player.soldPrice} className="mt-1" />
                     </div>
                   </div>

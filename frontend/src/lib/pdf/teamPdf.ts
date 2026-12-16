@@ -1,4 +1,6 @@
 import { Player, Team } from "@/types";
+import type { CellHookData } from "jspdf-autotable";
+import { attributeRows, formatAttribute, GK_ATTRIBUTES } from "@/lib/player-attributes";
 import {
   PDF_COLORS,
   drawDocHeader,
@@ -200,17 +202,37 @@ export async function generateTeamPdf(data: TeamPdfData): Promise<void> {
         formatCr(p.basePrice),
         p.age ? p.age.toString() : "-",
         p.preferredFoot ? p.preferredFoot.charAt(0).toUpperCase() + p.preferredFoot.slice(1).toLowerCase() : "-",
-        p.stats?.pac != null ? p.stats.pac.toString() : "-",
-        p.stats?.sho != null ? p.stats.sho.toString() : "-",
-        p.stats?.pas != null ? p.stats.pas.toString() : "-",
-        p.stats?.dri != null ? p.stats.dri.toString() : "-",
-        p.stats?.def != null ? p.stats.def.toString() : "-",
-        p.stats?.phy != null ? p.stats.phy.toString() : "-",
+        ...(p.database === "FC27"
+          // FC27: goalkeepers print DIV HAN KIC REF SPD POS, outfield players PAC SHO PAS DRI DEF PHY (never mixed).
+          ? attributeRows(p).map((r) => formatAttribute(r.value))
+          : [
+              p.stats?.pac != null ? p.stats.pac.toString() : "-",
+              p.stats?.sho != null ? p.stats.sho.toString() : "-",
+              p.stats?.pas != null ? p.stats.pas.toString() : "-",
+              p.stats?.dri != null ? p.stats.dri.toString() : "-",
+              p.stats?.def != null ? p.stats.def.toString() : "-",
+              p.stats?.phy != null ? p.stats.phy.toString() : "-",
+            ]),
       ]);
+      const groupHeaders = [
+        ...tableHeaders.slice(0, 9),
+        ...(playersInGroup.some((p) => p.attributeSet === "GK") ? GK_ATTRIBUTES.map(([, label]) => label) : tableHeaders.slice(9)),
+      ];
 
       autoTable(doc, {
         startY: currentY,
-        head: [tableHeaders],
+        head: [groupHeaders],
+        // FC27 only: the 6 mm attribute columns need tighter padding and a smaller header so DIV/HAN/PAC... are not ellipsized.
+        ...(playersInGroup.some((p) => p.database === "FC27")
+          ? {
+              didParseCell: (hook: CellHookData) => {
+                if (hook.column.index >= 9) {
+                  hook.cell.styles.cellPadding = 0.3;
+                  if (hook.section === "head") hook.cell.styles.fontSize = 5.6;
+                }
+              },
+            }
+          : {}),
         body: rows,
         theme: "striped",
         margin: { left: 14, right: 14 },
